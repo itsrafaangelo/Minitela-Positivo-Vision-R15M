@@ -1,0 +1,82 @@
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  acf:
+    name: Rasterizar ícones e compilar ACF
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar ImageMagick e Pillow
+        shell: pwsh
+        run: |
+          choco install imagemagick -y
+          $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')
+          python -m pip install pillow
+      - name: Rasterizar, montar o projeto e compilar o ACF
+        shell: pwsh
+        run: |
+          $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')
+          python tool/prepare_app_assets.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minitela-assets
+          path: assets
+
+  linux:
+    name: AppImage
+    needs: acf
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: minitela-assets
+          path: .
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Dependências Linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter build linux --release
+      - name: Gerar AppImage
+        run: bash packaging/linux/build_appimage.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minitela-appimage
+          path: dist/Minitela-x86_64.AppImage
+
+  windows:
+    name: Instalador Windows
+    needs: acf
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: minitela-assets
+          path: .
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter build windows --release
+      - name: Gerar instalador
+        run: |
+          choco install innosetup -y
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\windows\minitela.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minitela-windows
+          path: dist/Minitela-Setup.exe

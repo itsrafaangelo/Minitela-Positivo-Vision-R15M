@@ -1,0 +1,37 @@
+{
+  "cor": "#183048",
+  "fundo": "transparente",
+  "clima": [
+    {"quadro": 0, "nome": "Sol", "svg": "svg/clima/sol.svg", "png": "png/clima/sol.png", "origem": "blade-weather-icons/day-sunny.svg", "tamanho": "90x74"},
+    {"quadro": 1, "nome": "Entre nuvens", "svg": "svg/clima/entre-nuvens.svg", "png": "png/clima/entre-nuvens.png", "origem": "blade-weather-icons/day-cloudy.svg", "tamanho": "90x74"},
+    {"quadro": 2, "nome": "Nublado", "svg": "svg/clima/nublado.svg", "png": "png/clima/nublado.png", "origem": "blade-weather-icons/cloudy.svg", "tamanho": "90x74"},
+    {"quadro": 3, "nome": "Chuva", "svg": "svg/clima/chuva.svg", "png": "png/clima/chuva.png", "origem": "blade-weather-icons/rain.svg", "tamanho": "90x74"},
+    {"quadro": 4, "nome": "Lua", "svg": "svg/clima/lua.svg", "png": "png/clima/lua.png", "origem": "blade-weather-icons/night-clear.svg", "tamanho": "90x74"},
+    {"quadro": 5, "nome": "Lua entre nuvens", "svg": "svg/clima/lua-entre-nuvens.svg", "png": "png/clima/lua-entre-nuvens.png", "origem": "blade-weather-icons/night-alt-cloudy.svg", "tamanho": "90x74"},
+    {"quadro": 6, "nome": "Neve", "svg": "svg/clima/neve.svg", "png": "png/clima/neve.png", "origem": "blade-weather-icons/snow.svg", "tamanho": "90x74"},
+    {"quadro": 7, "nome": "Vento", "svg": "svg/clima/vento.svg", "png": "png/clima/vento.png", "origem": "blade-weather-icons/windy.svg", "tamanho": "90x74"},
+    {"quadro": 8, "nome": "Desconhecido", "svg": "svg/clima/desconhecido.svg", "png": "png/clima/desconhecido.png", "origem": "blade-weather-icons/na.svg", "tamanho": "90x74"},
+    {"quadro": null, "nome": "Vazio", "svg": null, "png": "png/clima/vazio.png", "origem": "quadro transparente de fábrica", "tamanho": "90x74"},
+    {"quadro": null, "nome": "Nascer do sol", "svg": "svg/clima/nascer-do-sol.svg", "png": "png/clima/nascer-do-sol.png", "origem": "blade-weather-icons/sunrise.svg", "tamanho": "28x28"},
+    {"quadro": null, "nome": "Pôr do sol", "svg": "svg/clima/por-do-sol.svg", "png": "png/clima/por-do-sol.png", "origem": "blade-weather-icons/sunset.svg", "tamanho": "28x28"}
+  ],
+  "sistema": [
+    {"quadro": 0, "nome": "Bateria vazia", "svg": "svg/sistema/bateria-vazia.svg", "png": "png/sistema/bateria-vazia.png", "origem": "blade-system-uicons/battery-empty.svg", "tamanho": "73x40"},
+    {"quadro": 1, "nome": "Bateria baixa", "svg": "svg/sistema/bateria-baixa.svg", "png": "png/sistema/bateria-baixa.png", "origem": "blade-system-uicons/battery-low.svg", "tamanho": "73x40"},
+    {"quadro": 2, "nome": "Bateria média", "svg": "svg/sistema/bateria-media.svg", "png": "png/sistema/bateria-media.png", "origem": "blade-system-uicons/battery-half.svg", "tamanho": "73x40"},
+    {"quadro": 3, "nome": "Bateria 75%", "svg": "svg/sistema/bateria-75.svg", "png": "png/sistema/bateria-75.png", "origem": "blade-system-uicons/battery-75.svg", "tamanho": "73x40"},
+    {"quadro": 4, "nome": "Bateria cheia", "svg": "svg/sistema/bateria-cheia.svg", "png": "png/sistema/bateria-cheia.png", "origem": "blade-system-uicons/battery-full.svg", "tamanho": "73x40"},
+    {"quadro": 5, "nome": "Bateria carregando", "svg": "svg/sistema/bateria-carregando.svg", "png": "png/sistema/bateria-carregando.png", "origem": "blade-system-uicons/battery-charging.svg", "tamanho": "73x40"},
+    {"quadro": 1, "nome": "Wi-Fi conectado", "svg": "svg/sistema/wifi.svg", "png": "png/sistema/wifi.png", "origem": "blade-system-uicons/wifi.svg", "tamanho": "28x28"},
+    {"quadro": 0, "nome": "Wi-Fi desconectado", "svg": "svg/sistema/wifi-desconectado.svg", "png": "png/sistema/wifi-desconectado.png", "origem": "blade-system-uicons/wifi-none.svg", "tamanho": "28x28"},
+    {"quadro": null, "nome": "Wi-Fi com erro", "svg": "svg/sistema/wifi-erro.svg", "png": "png/sistema/wifi-erro.png", "origem": "blade-system-uicons/wifi-error.svg", "tamanho": "28x28"},
+    {"quadro": 1, "nome": "Bluetooth conectado", "svg": "svg/sistema/bluetooth.svg", "png": "png/sistema/bluetooth.png", "origem": "blade-system-uicons/bluetooth.svg", "tamanho": "28x28"},
+    {"quadro": 0, "nome": "Bluetooth desconectado", "svg": "svg/sistema/bluetooth-desconectado.svg", "png": "png/sistema/bluetooth-desconectado.png", "origem": "blade-system-uicons/bluetooth.svg + slash-forward.svg", "tamanho": "28x28"},
+    {"quadro": null, "nome": "CPU", "svg": "svg/sistema/cpu.svg", "png": "png/sistema/cpu.png", "origem": "blade-system-uicons/gauge.svg; o pacote não tem ícone de processador", "tamanho": "28x28"},
+    {"quadro": null, "nome": "RAM", "svg": "svg/sistema/ram.svg", "png": "png/sistema/ram.png", "origem": "blade-system-uicons/database.svg; o pacote não tem ícone de memória", "tamanho": "28x28"},
+    {"quadro": null, "nome": "GPU", "svg": "svg/sistema/gpu.svg", "png": "png/sistema/gpu.png", "origem": "blade-system-uicons/display.svg; o pacote não tem ícone de GPU", "tamanho": "28x28"},
+    {"quadro": null, "nome": "Temperatura", "svg": "svg/sistema/temperatura.svg", "png": "png/sistema/temperatura.png", "origem": "blade-weather-icons/thermometer.svg", "tamanho": "22x22"},
+    {"quadro": null, "nome": "Recebendo", "svg": "svg/sistema/recebendo.svg", "png": "png/sistema/recebendo.png", "origem": "blade-system-uicons/download.svg", "tamanho": "22x22"},
+    {"quadro": null, "nome": "Enviando", "svg": "svg/sistema/enviando.svg", "png": "png/sistema/enviando.png", "origem": "blade-system-uicons/upload.svg", "tamanho": "22x22"}
+  ]
+}

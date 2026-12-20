@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=240, height=240">
+  <title>Página 3 · Monitor</title>
+  <link rel="stylesheet" href="screen.css">
+  <style>
+    .battery-icon { left: 16px; top: 40px; width: 73px; height: 40px; }
+    .percent { left: 100px; top: 42px; width: 124px; height: 36px; font-size: 30px; font-weight: 700; }
+    .rule { position: absolute; left: 12px; top: 90px; width: 216px; border-top: 1px solid var(--line); }
+    .wifi-icon, .bt-icon { width: 28px; height: 28px; }
+    .wifi-icon { left: 12px; top: 102px; }
+    .wifi-name { left: 46px; top: 106px; width: 182px; height: 22px; font-size: 15px; }
+    .rate-icon { width: 22px; height: 22px; }
+    .rx-icon { left: 46px; top: 132px; }
+    .tx-icon { left: 140px; top: 132px; }
+    .rate { top: 132px; height: 22px; font-size: 14px; line-height: 22px; }
+    .rx { left: 70px; width: 68px; }
+    .tx { left: 164px; width: 68px; }
+    .bt-icon { left: 12px; top: 172px; }
+    .bt-name { left: 46px; top: 176px; width: 182px; height: 22px; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <!--
+    Página 3 (registrador 2 = 3). data.json id "2", SystemInfo.
+    Bateria ícone: 1150, número 0–5.
+    Bateria texto: 1082, formato 71%.
+    Wi-Fi nome: 1083. Qualidade: 1084. Estado: 1087.
+    Recebendo: 1122, texto da taxa atual. Enviando: 1123.
+    Bluetooth nome: 1085. Estado: 1086.
+  -->
+  <main class="screen" data-page="3" data-ahmi-id="2" data-name="Monitor">
+    <header class="header">
+      <div class="title">Monitor</div>
+      <div class="clock" data-register="2006" data-kind="text" data-max-bytes="48">19/12 12:43</div>
+    </header>
+    <div class="icon battery-icon" data-register="1150" data-kind="number" data-preview="3">
+      <img id="battery-icon" src="../icons/png/sistema/bateria-75.png" alt="Bateria">
+    </div>
+    <div class="field percent" data-register="1082" data-kind="text" data-max-bytes="48">71%</div>
+    <div class="rule"></div>
+    <div class="icon wifi-icon" data-register="1087" data-kind="number" data-preview="1">
+      <img id="wifi-icon" src="../icons/png/sistema/wifi.png" alt="Wi-Fi">
+    </div>
+    <div class="field wifi-name" data-register="1083" data-kind="text" data-max-bytes="48">Morais Wireless</div>
+    <div class="icon rate-icon rx-icon">
+      <img src="../icons/png/sistema/recebendo.png" alt="Recebendo">
+    </div>
+    <div class="field rate rx" data-register="1122" data-kind="text" data-max-bytes="48">1.2 MB/s</div>
+    <div class="icon rate-icon tx-icon">
+      <img src="../icons/png/sistema/enviando.png" alt="Enviando">
+    </div>
+    <div class="field rate tx" data-register="1123" data-kind="text" data-max-bytes="48">240 KB/s</div>
+    <div class="icon bt-icon" data-register="1086" data-kind="number" data-preview="0">
+      <img id="bt-icon" src="../icons/png/sistema/bluetooth-desconectado.png" alt="Bluetooth">
+    </div>
+    <div class="field bt-name" data-register="1085" data-kind="text" data-max-bytes="48">Desconectado</div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,176 @@
+/* Telas 240×240 da Minitela. O compilador AHMI não lê este CSS:
+   ele só serve de desenho. No aparelho entram PNG, GIF, fontes bitmap
+   e registradores. */
+
+:root {
+  --ink: #183048;
+  --muted: #4a6480;
+  --line: #7896b4;
+  --paper: #ecf2f8;
+  --header: #d6e2ee;
+  --accent: #105494;
+  --card: #f7fbff;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 240px;
+  height: 240px;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inconsolata, "Liberation Mono", monospace;
+}
+
+.screen {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.header {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 240px;
+  height: 28px;
+  background: var(--header);
+  border-bottom: 1px solid var(--line);
+}
+
+.title {
+  position: absolute;
+  left: 10px;
+  top: 5px;
+  height: 20px;
+  font-size: 19px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+.clock {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  width: 124px;
+  height: 18px;
+  font-size: 15px;
+  line-height: 18px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.field {
+  position: absolute;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.wrap {
+  white-space: normal;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.accent {
+  color: var(--accent);
+}
+
+.icon {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Ícones em CSS só existem no preview. No aparelho o valor numérico
+   escolhe um quadro PNG já compilado no Texture.acf. */
+.battery {
+  width: 52px;
+  height: 26px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+}
+
+.battery::after {
+  content: "";
+  position: absolute;
+  right: -7px;
+  width: 4px;
+  height: 12px;
+  background: var(--ink);
+  border-radius: 0 2px 2px 0;
+}
+
+.battery-fill {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: 34px;
+  background: #2e8b57;
+}
+
+.sun {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #f0b429;
+  box-shadow: 0 0 0 6px #f7d56a;
+}
+
+.cloud {
+  width: 54px;
+  height: 28px;
+  background: #8aa4bc;
+  border-radius: 16px;
+}
+
+.rain {
+  width: 54px;
+  height: 28px;
+  background: #5b7c99;
+  border-radius: 16px;
+}
+
+.wifi,
+.bt {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.slot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #d9e4ef;
+  color: var(--muted);
+  font-size: 19px;
+  font-weight: 700;
+}

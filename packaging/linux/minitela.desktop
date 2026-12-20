@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Minitela
+Comment=Controle da tela auxiliar Minitela
+Exec=minitela
+Icon=minitela
+Categories=Utility;
+Terminal=false

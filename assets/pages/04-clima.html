@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=240, height=240">
+  <title>Página 4 · Clima</title>
+  <link rel="stylesheet" href="screen.css">
+  <style>
+    .weather-icon { left: 4px; top: 30px; width: 90px; height: 74px; }
+    .weather-icon img { width: 90px; height: 74px; image-rendering: auto; }
+    .city { left: 98px; top: 34px; width: 134px; height: 26px; font-size: 22px; font-weight: 700; }
+    .temp { left: 98px; top: 62px; width: 134px; height: 36px; font-size: 30px; font-weight: 700; }
+    .rule { position: absolute; left: 8px; top: 108px; width: 224px; border-top: 1px solid var(--line); }
+    .cell { height: 22px; font-size: 15px; line-height: 22px; }
+    .full { left: 12px; width: 216px; text-align: center; }
+    .half { width: 116px; text-align: center; font-size: 14px; }
+    .c1 { left: 4px; } .c2 { left: 120px; }
+    .r1 { top: 114px; } .r2 { top: 136px; } .r3 { top: 160px; }
+    .sun-icon { width: 22px; height: 22px; }
+    .sun-icon img { width: 22px; height: 22px; }
+    .sun-text { left: 34px; width: 190px; height: 22px; font-size: 15px; line-height: 22px; }
+    .rise-icon { left: 10px; top: 186px; }
+    .rise-text { top: 186px; }
+    .set-icon { left: 10px; top: 210px; }
+    .set-text { top: 210px; }
+  </style>
+</head>
+<body>
+  <!--
+    Página 4 (registrador 2 = 4). data.json id "3", Weather.
+    Ícone: 1110, número.
+      0 sol, 1 entre nuvens, 2 nublado, 3 chuva, 4 lua,
+      5 lua entre nuvens, 6 neve, 7 vento, 8 desconhecido.
+    Cidade 2027, temperatura 2030, mínima 2031, máxima 2032.
+    Umidade 1119, sensação 1124, nascer 1114, pôr do sol 1121.
+    Nascer e pôr usam PNG estático 22×22 ao lado do horário.
+    Preview: ?quadro=0..8
+  -->
+  <main class="screen" data-page="4" data-ahmi-id="3" data-name="Clima">
+    <header class="header">
+      <div class="title">Clima</div>
+      <div class="clock" data-register="2006" data-kind="text" data-max-bytes="48">19/12 12:43</div>
+    </header>
+    <div class="icon weather-icon" data-register="1110" data-kind="number" data-preview="2">
+      <img id="weather-icon" src="../icons/png/clima/nublado.png" alt="Nublado">
+    </div>
+    <div class="field city" data-register="2027" data-kind="text" data-max-bytes="48">Maricá</div>
+    <div class="field temp accent" data-register="2030" data-kind="text" data-max-bytes="48">30.8°</div>
+    <div class="rule"></div>
+    <div class="field cell full r1" data-register="1119" data-kind="text" data-max-bytes="48">Umidade 76%</div>
+    <div class="field cell full r2" data-register="1124" data-kind="text" data-max-bytes="48">Sensação 37.8°</div>
+    <div class="field cell half c1 r3" data-register="2031" data-kind="text" data-max-bytes="48">Mín 30.8°</div>
+    <div class="field cell half c2 r3" data-register="2032" data-kind="text" data-max-bytes="48">Máx 30.8°</div>
+    <div class="icon sun-icon rise-icon">
+      <img src="../icons/png/clima/nascer-do-sol.png" alt="Nascer do sol">
+    </div>
+    <div class="field sun-text rise-text" data-register="1114" data-kind="text" data-max-bytes="48">Nascer 05:02</div>
+    <div class="icon sun-icon set-icon">
+      <img src="../icons/png/clima/por-do-sol.png" alt="Pôr do sol">
+    </div>
+    <div class="field sun-text set-text" data-register="1121" data-kind="text" data-max-bytes="48">Pôr 18:34</div>
+  </main>
+  <script>
+    const frames = [
+      ["sol", "Sol"],
+      ["entre-nuvens", "Entre nuvens"],
+      ["nublado", "Nublado"],
+      ["chuva", "Chuva"],
+      ["lua", "Lua"],
+      ["lua-entre-nuvens", "Lua entre nuvens"],
+      ["neve", "Neve"],
+      ["vento", "Vento"],
+      ["desconhecido", "Desconhecido"],
+    ];
+    const raw = new URLSearchParams(location.search).get("quadro");
+    const index = raw === null ? 2 : Number(raw);
+    const frame = frames[index] || frames[8];
+    const icon = document.getElementById("weather-icon");
+    icon.src = "../icons/png/clima/" + frame[0] + ".png";
+    icon.alt = frame[1];
+    icon.parentElement.dataset.preview = String(frames[index] ? index : 8);
+  </script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=240, height=240">
+  <title>Página 1 · Sistema</title>
+  <link rel="stylesheet" href="screen.css">
+  <style>
+    .row-icon { width: 28px; height: 28px; }
+    .temp-icon { width: 22px; height: 22px; }
+    .label { height: 22px; font-size: 15px; line-height: 22px; color: var(--muted); }
+    .value { height: 28px; font-size: 22px; font-weight: 700; line-height: 28px; }
+    .cpu-icon { left: 12px; top: 42px; }
+    .cpu-label { left: 46px; top: 36px; width: 80px; }
+    .cpu-value { left: 46px; top: 54px; width: 80px; }
+    .cpu-temp-icon { left: 132px; top: 50px; }
+    .cpu-temp { left: 156px; top: 48px; width: 72px; height: 28px; font-size: 22px; font-weight: 700; line-height: 28px; }
+    .ram-icon { left: 12px; top: 104px; }
+    .ram-label { left: 46px; top: 98px; width: 80px; }
+    .ram-value { left: 46px; top: 116px; width: 170px; }
+    .gpu-icon { left: 12px; top: 166px; }
+    .gpu-label { left: 46px; top: 160px; width: 80px; }
+    .gpu-value { left: 46px; top: 178px; width: 80px; }
+    .gpu-temp-icon { left: 132px; top: 174px; }
+    .gpu-temp { left: 156px; top: 172px; width: 72px; height: 28px; font-size: 22px; font-weight: 700; line-height: 28px; }
+    .rule { position: absolute; left: 12px; width: 216px; border-top: 1px solid var(--line); }
+    .rule-a { top: 90px; }
+    .rule-b { top: 152px; }
+  </style>
+</head>
+<body>
+  <!--
+    Página 1 (registrador 2 = 1). Substitui a página de mensagens do WhatsApp.
+    CPU uso+temp: 1140. RAM: 1141. GPU uso+temp: 1125.
+    Os pacotes atuais não têm ícone próprio de CPU, RAM ou GPU.
+    CPU usa gauge, RAM usa database, GPU usa display, temperatura usa thermometer.
+  -->
+  <main class="screen" data-page="1" data-ahmi-id="0" data-name="Sistema">
+    <header class="header">
+      <div class="title">Sistema</div>
+      <div class="clock" data-register="2006" data-kind="text" data-max-bytes="48">19/12 12:43</div>
+    </header>
+    <div class="icon row-icon cpu-icon">
+      <img src="../icons/png/sistema/cpu.png" alt="CPU">
+    </div>
+    <div class="field label cpu-label">CPU</div>
+    <div class="field value cpu-value" data-register="1140" data-kind="text" data-max-bytes="48">42%</div>
+    <div class="icon temp-icon cpu-temp-icon">
+      <img src="../icons/png/sistema/temperatura.png" alt="Temperatura da CPU">
+    </div>
+    <div class="field cpu-temp" data-register="1126" data-kind="text" data-max-bytes="48">68°C</div>
+    <div class="rule rule-a"></div>
+    <div class="icon row-icon ram-icon">
+      <img src="../icons/png/sistema/ram.png" alt="RAM">
+    </div>
+    <div class="field label ram-label">RAM</div>
+    <div class="field value ram-value" data-register="1141" data-kind="text" data-max-bytes="48">61%</div>
+    <div class="rule rule-b"></div>
+    <div class="icon row-icon gpu-icon">
+      <img src="../icons/png/sistema/gpu.png" alt="GPU">
+    </div>
+    <div class="field label gpu-label">GPU</div>
+    <div class="field value gpu-value" data-register="1125" data-kind="text" data-max-bytes="48">24%</div>
+    <div class="icon temp-icon gpu-temp-icon">
+      <img src="../icons/png/sistema/temperatura.png" alt="Temperatura da GPU">
+    </div>
+    <div class="field gpu-temp" data-register="1127" data-kind="text" data-max-bytes="48">68°C</div>
+  </main>
+</body>
+</html>
