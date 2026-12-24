@@ -12,6 +12,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+LANCZOS = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+
 from build_climate import (
     ACCENT,
     DARK,
@@ -72,7 +74,7 @@ def paint_page(path: Path, rules: tuple[int, ...] = ()) -> None:
 def copy_icon(src: Path, dest: Path, size: tuple[int, int]) -> None:
     image = Image.open(src).convert("RGBA")
     if image.size != size:
-        image = image.resize(size, Image.Resampling.LANCZOS)
+        image = image.resize(size, LANCZOS)
     image.save(dest)
 
 

@@ -10,6 +10,7 @@ from PIL import Image, ImageSequence
 
 PAPER = (246, 241, 232, 255)
 SIZE = (240, 240)
+LANCZOS = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
 
 # Maior GIF de fábrica da minitela (slot 3).
 MAX_GIF_BYTES = 1_450_785
@@ -21,7 +22,7 @@ PALETTE_STEPS = (256, 128, 64, 32)
 def fit(image: Image.Image, colors: int = 256) -> Image.Image:
     frame = image.convert("RGBA")
     canvas = Image.new("RGBA", SIZE, PAPER)
-    frame.thumbnail(SIZE, Image.Resampling.LANCZOS)
+    frame.thumbnail(SIZE, LANCZOS)
     left = (SIZE[0] - frame.width) // 2
     top = (SIZE[1] - frame.height) // 2
     canvas.paste(frame, (left, top), frame)

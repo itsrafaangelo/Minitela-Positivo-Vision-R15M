@@ -9,6 +9,8 @@ from pathlib import Path
 
 from PIL import Image
 
+LANCZOS = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+
 ROOT = Path(__file__).resolve().parent
 SVG = ROOT / "svg"
 PNG = ROOT / "png"
@@ -74,7 +76,7 @@ def render_svg(svg_path: Path, canvas: tuple[int, int]) -> Image.Image:
     pad = 4 if min(canvas) >= 40 else 2
     max_w = max(1, canvas[0] - pad * 2)
     max_h = max(1, canvas[1] - pad * 2)
-    icon.thumbnail((max_w, max_h), Image.Resampling.LANCZOS)
+    icon.thumbnail((max_w, max_h), LANCZOS)
 
     out = Image.new("RGBA", canvas, (0, 0, 0, 0))
     x = (canvas[0] - icon.width) // 2

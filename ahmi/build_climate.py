@@ -11,6 +11,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+LANCZOS = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+
 ROOT = Path(__file__).resolve().parent
 FACTORY_ZIP = ROOT / "factory" / "file.zip"
 PROJECT = ROOT / "project"
@@ -193,7 +195,7 @@ def static_icon(template: dict, *, widget_id: str, name: str, filename: str,
     info["absoluteLeft"] = abs_left
     info["absoluteTop"] = abs_top
     image = Image.open(ICON_DIR / filename).convert("RGBA")
-    image = image.resize((size, size), Image.Resampling.LANCZOS)
+    image = image.resize((size, size), LANCZOS)
     image.save(project / dest_name)
     slice_ = copy.deepcopy(widget["texList"][0]["slices"][0])
     slice_["imgName"] = name
@@ -434,9 +436,9 @@ def rebuild_climate(project: Path, data: dict) -> None:
     rule = Image.new("RGBA", (216, 2), (0, 0, 0, 0))
     ImageDraw.Draw(rule).line((0, 0, 215, 0), fill=LINE, width=1)
     sunrise_img = Image.open(ICON_DIR / "nascer-do-sol.png").convert("RGBA")
-    sunrise_img = sunrise_img.resize((20, 20), Image.Resampling.LANCZOS)
+    sunrise_img = sunrise_img.resize((20, 20), LANCZOS)
     sunset_img = Image.open(ICON_DIR / "por-do-sol.png").convert("RGBA")
-    sunset_img = sunset_img.resize((20, 20), Image.Resampling.LANCZOS)
+    sunset_img = sunset_img.resize((20, 20), LANCZOS)
     widgets.append(mode_slide(
         icon,
         widget_id="3.1.0.18",
