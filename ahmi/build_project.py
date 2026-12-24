@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import shutil
 import zipfile
 from pathlib import Path
@@ -33,7 +34,6 @@ ICON_DIR = ROOT.parent / "assets" / "icons" / "png"
 GIF_DIR = ROOT.parent / "assets" / "gifs"
 RESOURCE_PREFIX = "/project/67004c7703ad6966e4fe0d13/resources"
 MUTED = "rgba(107,94,82,1)"
-TITLE_FONT = "/usr/share/fonts/liberation-mono-fonts/LiberationMono-Bold.ttf"
 GIF_SLOTS = (
     ("slot-1.gif", "1i1h1e37393671471.gif"),
     ("slot-2.gif", "1h1k1e37393671464.gif"),
@@ -581,10 +581,39 @@ def rebuild_notes(project: Path, data: dict) -> None:
     page["canvasList"] = [top, body]
 
 
+def title_font_candidates() -> list[Path]:
+    windir = Path(os.environ.get("WINDIR", r"C:\Windows"))
+    configured = os.environ.get("MINITELA_TITLE_FONT")
+    candidates = [
+        Path("/usr/share/fonts/liberation-mono-fonts/LiberationMono-Bold.ttf"),
+        Path("/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf"),
+        Path("/usr/share/fonts/liberation/LiberationMono-Bold.ttf"),
+        windir / "Fonts" / "consolab.ttf",
+        windir / "Fonts" / "courbd.ttf",
+        windir / "Fonts" / "lucon.ttf",
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"),
+        Path("/usr/share/fonts/dejavu-sans-mono-fonts/DejaVuSansMono-Bold.ttf"),
+    ]
+    if configured:
+        candidates.insert(0, Path(configured))
+    return candidates
+
+
+def resolve_title_font() -> Path:
+    for candidate in title_font_candidates():
+        if candidate.is_file():
+            return candidate
+    searched = ", ".join(str(path) for path in title_font_candidates())
+    raise FileNotFoundError(
+        "Nenhuma fonte monoespaçada em negrito foi encontrada para o título. "
+        f"Caminhos tentados: {searched}"
+    )
+
+
 def render_title_image(text: str, dest: Path, width: int) -> None:
     image = Image.new("RGBA", (width, 20), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    font = ImageFont.truetype(TITLE_FONT, 16)
+    font = ImageFont.truetype(str(resolve_title_font()), 16)
     draw.text((0, 1), text, font=font, fill=(0, 0, 0, 255))
     image.save(dest)
 
