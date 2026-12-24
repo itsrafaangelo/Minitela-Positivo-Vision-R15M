@@ -8,6 +8,8 @@ A cada push, a action em `.github/workflows/build.yml` rasteriza os SVGs, compil
 - `Minitela-Setup.exe`
 - o artefato `minitela-acf` com o `Texture.acf`
 
+Quando o build da `main` termina, a action publica uma release no GitHub com esses três arquivos. O texto da release lista os commits que entraram nela.
+
 O `Texture.acf` fica em `assets/acf/` só na máquina local e não entra no git. No computador, o app copia esse arquivo para `~/.local/share/minitela/flash/` (ou `%APPDATA%\minitela\flash` no Windows) e grava a flash da minitela.
 
 Na primeira inicialização o app sugere abrir junto com o sistema. Depois, isso fica na configuração: no Linux grava `~/.config/autostart/minitela.desktop`; no Windows, a chave `Run` do usuário.

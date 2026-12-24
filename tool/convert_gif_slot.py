@@ -11,6 +11,7 @@ from PIL import Image, ImageSequence
 PAPER = (246, 241, 232, 255)
 SIZE = (240, 240)
 LANCZOS = getattr(getattr(Image, "Resampling", Image), "LANCZOS")
+ADAPTIVE = getattr(getattr(Image, "Palette", Image), "ADAPTIVE")
 
 # Maior GIF de fábrica da minitela (slot 3).
 MAX_GIF_BYTES = 1_450_785
@@ -26,7 +27,7 @@ def fit(image: Image.Image, colors: int = 256) -> Image.Image:
     left = (SIZE[0] - frame.width) // 2
     top = (SIZE[1] - frame.height) // 2
     canvas.paste(frame, (left, top), frame)
-    quantized = canvas.convert("P", palette=Image.Palette.ADAPTIVE, colors=colors)
+    quantized = canvas.convert("P", palette=ADAPTIVE, colors=colors)
     return quantized
 
 
@@ -120,7 +121,7 @@ def convert(
 
 
 def empty(dest: Path) -> None:
-    Image.new("RGBA", SIZE, PAPER).convert("P", palette=Image.Palette.ADAPTIVE).save(
+    Image.new("RGBA", SIZE, PAPER).convert("P", palette=ADAPTIVE).save(
         dest, format="GIF"
     )
 

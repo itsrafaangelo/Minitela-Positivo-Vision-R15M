@@ -121,3 +121,55 @@ jobs:
         with:
           name: minitela-windows
           path: dist/Minitela-Setup.exe
+
+  release:
+    name: Publicar release
+    needs: [linux, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: minitela-appimage
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: minitela-windows
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: minitela-acf
+          path: dist
+      - name: Publicar artefatos e commits da release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(awk '/^version:/{print $2; exit}' pubspec.yaml | cut -d+ -f1)
+          tag="v${version}+${GITHUB_RUN_NUMBER}"
+          prev=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // empty')
+          {
+            echo "## Commits"
+            echo
+            if [ -n "$prev" ] && git rev-parse "$prev" >/dev/null 2>&1; then
+              git log --pretty=format:'- `%h` %s' "${prev}..HEAD"
+            else
+              git log --pretty=format:'- `%h` %s'
+            fi
+            echo
+          } > release-notes.md
+          test -f dist/Minitela-x86_64.AppImage
+          test -f dist/Minitela-Setup.exe
+          test -f dist/Texture.acf
+          gh release create "$tag" \
+            dist/Minitela-x86_64.AppImage \
+            dist/Minitela-Setup.exe \
+            dist/Texture.acf \
+            --title "Minitela ${version}" \
+            --notes-file release-notes.md
