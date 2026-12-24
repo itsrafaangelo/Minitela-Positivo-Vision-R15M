@@ -11,6 +11,8 @@ class MinitelaView {
     this.busy = false,
     this.inDialout = true,
     this.brightness = 80,
+    this.appliedBrightness = 80,
+    this.powerSaveLabel,
     this.page = pageSystemDetail,
     this.error,
     this.networkOverride = '',
@@ -37,6 +39,8 @@ class MinitelaView {
   final bool busy;
   final bool inDialout;
   final int brightness;
+  final int appliedBrightness;
+  final String? powerSaveLabel;
   final int page;
   final String? error;
   final String networkOverride;
@@ -106,6 +110,8 @@ class MinitelaView {
     bool? busy,
     bool? inDialout,
     int? brightness,
+    int? appliedBrightness,
+    Object? powerSaveLabel = _keep,
     int? page,
     Object? error = _keep,
     String? networkOverride,
@@ -138,6 +144,10 @@ class MinitelaView {
       busy: busy ?? this.busy,
       inDialout: inDialout ?? this.inDialout,
       brightness: brightness ?? this.brightness,
+      appliedBrightness: appliedBrightness ?? this.appliedBrightness,
+      powerSaveLabel: identical(powerSaveLabel, _keep)
+          ? this.powerSaveLabel
+          : powerSaveLabel as String?,
       page: page ?? this.page,
       error: identical(error, _keep) ? this.error : error as String?,
       networkOverride: networkOverride ?? this.networkOverride,

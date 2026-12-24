@@ -12,6 +12,8 @@ O `Texture.acf` fica em `assets/acf/` só na máquina local e não entra no git.
 
 Na primeira inicialização o app sugere abrir junto com o sistema. Depois, isso fica na configuração: no Linux grava `~/.config/autostart/minitela.desktop`; no Windows, a chave `Run` do usuário.
 
+Com 20% de bateria ou com o sistema em economia de energia, a minitela baixa o brilho para 20%. Quando o notebook reduz o brilho por inatividade, a minitela entra no mesmo modo e volta ao brilho anterior assim que o uso recomeça. Com a tampa fechada a minitela desliga; ao abrir a tampa, ela liga de novo.
+
 Para baixar as dependências neste Fedora:
 
 ```bash

@@ -3,10 +3,12 @@ import 'dart:io';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../device/brightness_policy.dart';
 import '../device/gif_apply.dart';
 import '../device/gif_store.dart';
 import '../device/screen_link.dart';
 import '../format.dart';
+import '../metrics/host_power.dart';
 import '../metrics/system_metrics.dart';
 import '../protocol/frame.dart';
 import '../protocol/registers.dart';
@@ -37,6 +39,7 @@ final gifPickerProvider =
 class MinitelaController extends _$MinitelaController {
   late ScreenLink _link;
   Timer? _timer;
+  Timer? _powerTimer;
   Timer? _cycleTimer;
   Future<void> _queue = Future<void>.value();
   bool _closed = false;
@@ -52,6 +55,9 @@ class MinitelaController extends _$MinitelaController {
   int _txRate = 0;
   bool _sendingBrightness = false;
   bool _flashSynced = false;
+  bool _syncingPower = false;
+  HostPowerSnapshot _hostPower = const HostPowerSnapshot();
+  PowerSaveReason _powerReason = PowerSaveReason.none;
 
   @override
   MinitelaView build() {
@@ -79,7 +85,11 @@ class MinitelaController extends _$MinitelaController {
     _timer ??= Timer.periodic(const Duration(seconds: 2), (_) {
       unawaited(tick());
     });
+    _powerTimer ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      unawaited(syncHostPower());
+    });
     await tick();
+    await syncHostPower();
     if (!_closed && !state.connected) {
       await detect(quiet: true);
     }
@@ -162,7 +172,7 @@ class MinitelaController extends _$MinitelaController {
         if (!state.connected) {
           throw AppException('A minitela não voltou depois da gravação.');
         }
-        await _link.setBrightness(state.brightness);
+        await _applyEffectiveBrightness();
         await _restoreNote();
         await _link.showPage(state.page);
         return;
@@ -190,6 +200,7 @@ class MinitelaController extends _$MinitelaController {
 
   void changeBrightness(int value) {
     state = state.copyWith(brightness: value.clamp(0, 100));
+    _refreshBrightnessPlan();
     if (state.connected) {
       unawaited(_flushBrightness());
     }
@@ -202,9 +213,9 @@ class MinitelaController extends _$MinitelaController {
     _sendingBrightness = true;
     try {
       while (!_closed && state.connected) {
-        final level = state.brightness;
+        final level = state.appliedBrightness;
         await _link.setBrightness(level);
-        if (state.brightness == level) {
+        if (state.appliedBrightness == level) {
           break;
         }
       }
@@ -226,17 +237,75 @@ class MinitelaController extends _$MinitelaController {
       brightness = 0;
     }
     state = state.copyWith(brightness: brightness);
+    _refreshBrightnessPlan();
     return applyBrightness();
   }
 
   Future<void> applyBrightness() {
     return _guard(() async {
       _requireLink();
-      await _link.setBrightness(state.brightness);
-      _log(state.brightness == 0
-          ? 'Tela desligada.'
-          : 'Brilho em ${state.brightness}.');
+      await _link.setBrightness(state.appliedBrightness);
+      _log(_brightnessLog());
     });
+  }
+
+  Future<void> syncHostPower() async {
+    if (_closed || _syncingPower) {
+      return;
+    }
+    _syncingPower = true;
+    try {
+      final host = await ref.read(hostPowerProvider).collect();
+      if (_closed) {
+        return;
+      }
+      _hostPower = host;
+      final previous = state.appliedBrightness;
+      final previousReason = _powerReason;
+      _refreshBrightnessPlan();
+      if (!state.connected || state.busy) {
+        return;
+      }
+      if (state.appliedBrightness != previous ||
+          _powerReason != previousReason) {
+        await _link.setBrightness(state.appliedBrightness);
+        _log(_brightnessLog());
+      }
+    } catch (caught) {
+      if (!_closed) {
+        _log(explain(caught));
+      }
+    } finally {
+      _syncingPower = false;
+    }
+  }
+
+  void _refreshBrightnessPlan() {
+    final plan = planBrightness(
+      userBrightness: state.brightness,
+      host: _hostPower,
+    );
+    _powerReason = plan.reason;
+    state = state.copyWith(
+      appliedBrightness: plan.level,
+      powerSaveLabel: plan.label,
+    );
+  }
+
+  Future<void> _applyEffectiveBrightness() async {
+    _refreshBrightnessPlan();
+    await _link.setBrightness(state.appliedBrightness);
+  }
+
+  String _brightnessLog() {
+    final label = state.powerSaveLabel;
+    if (state.appliedBrightness == 0) {
+      return label ?? 'Tela desligada.';
+    }
+    if (label != null) {
+      return label;
+    }
+    return 'Brilho em ${state.appliedBrightness}.';
   }
 
   Future<void> showPage(int value) {
@@ -571,14 +640,14 @@ class MinitelaController extends _$MinitelaController {
     if (!state.connected) {
       throw AppException('A minitela não voltou depois da gravação.');
     }
-    await _link.setBrightness(state.brightness);
+    await _applyEffectiveBrightness();
     await _restoreNote();
     final weather = _lastWeather;
     if (weather != null) {
       await _pushWeather(weather);
     }
     await _link.showPage(state.page);
-    _log('Brilho em ${state.brightness}. Página ${state.page}.');
+    _log('${_brightnessLog()} Página ${state.page}.');
   }
 
   Future<void> _syncFlashIfNeeded() async {
@@ -663,7 +732,7 @@ class MinitelaController extends _$MinitelaController {
 
   Future<void> _resumeScreen() async {
     _requireLink();
-    await _link.setBrightness(state.brightness);
+    await _applyEffectiveBrightness();
     await _restoreNote();
     final weather = _lastWeather;
     if (weather != null) {
@@ -927,12 +996,19 @@ class MinitelaController extends _$MinitelaController {
   void _shutdown() {
     _closed = true;
     _timer?.cancel();
+    _powerTimer?.cancel();
     _cycleTimer?.cancel();
     unawaited(_link.close());
   }
 }
 
 final metricsProvider = Provider<SystemMetrics>((ref) => SystemMetrics());
+
+final hostPowerProvider = Provider<HostPowerMonitor>((ref) {
+  final monitor = HostPowerMonitor();
+  ref.onDispose(monitor.dispose);
+  return monitor;
+});
 
 Future<bool> userInDialout() async {
   if (!Platform.isLinux) {

@@ -437,6 +437,17 @@ class _Sidebar extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (view.powerSaveLabel != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    view.powerSaveLabel!,
+                    key: const Key('power-save-label'),
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

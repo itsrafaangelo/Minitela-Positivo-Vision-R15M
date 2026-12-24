@@ -11,6 +11,7 @@ import 'package:minitela/src/config/settings_store.dart';
 import 'package:minitela/src/device/gif_apply.dart';
 import 'package:minitela/src/device/gif_store.dart';
 import 'package:minitela/src/device/screen_link.dart';
+import 'package:minitela/src/metrics/host_power.dart';
 import 'package:minitela/src/metrics/system_metrics.dart';
 import 'package:minitela/src/protocol/frame.dart';
 import 'package:minitela/src/protocol/registers.dart';
@@ -27,6 +28,7 @@ void main() {
   late Directory gifRoot;
   late _MemorySettingsStore settingsStore;
   late _FakeAutostart autostart;
+  late _FakeHostPower hostPower;
 
   setUp(() async {
     gifRoot = await Directory.systemTemp.createTemp('minitela-gifs-');
@@ -38,6 +40,7 @@ void main() {
       ),
     );
     autostart = _FakeAutostart();
+    hostPower = _FakeHostPower();
     debugSerialPortReady = (_) => true;
   });
 
@@ -59,6 +62,7 @@ void main() {
     WeatherClient? weather,
     SettingsStore? settings,
     Autostart? launch,
+    HostPowerMonitor? power,
   }) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
@@ -78,6 +82,7 @@ void main() {
           if (weather != null) weatherClientProvider.overrideWithValue(weather),
           settingsStoreProvider.overrideWithValue(settings ?? settingsStore),
           autostartProvider.overrideWithValue(launch ?? autostart),
+          hostPowerProvider.overrideWithValue(power ?? hostPower),
         ],
         child: const MinitelaApp(),
       ),
@@ -508,6 +513,71 @@ void main() {
     expect(link.texts[regWeatherTempWrap], '30.5°');
     expect(link.texts[regWeatherHumidity], ' ');
     expect(link.texts[regWeatherHumidityWrap], 'Umidade 81%');
+  });
+
+  testWidgets('baixa o brilho com bateria em 20%', (tester) async {
+    final link = _FakeLink();
+    hostPower.snapshot = const HostPowerSnapshot(
+      batteryPercent: 20,
+      onBattery: true,
+    );
+    await pumpApp(tester, link: link);
+
+    expect(link.brightness, 20);
+    expect(
+      find.byKey(const Key('power-save-label'), skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Economia de energia: brilho em 20%.', skipOffstage: false),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('desliga a minitela com a tampa fechada e religa ao abrir',
+      (tester) async {
+    final link = _FakeLink();
+    await pumpApp(tester, link: link);
+    expect(link.brightness, 80);
+
+    hostPower.snapshot = const HostPowerSnapshot(lidClosed: true);
+    await _syncHostPower(tester);
+    expect(link.brightness, 0);
+    expect(
+      find.text('Tampa fechada: tela desligada.', skipOffstage: false),
+      findsOneWidget,
+    );
+
+    hostPower.snapshot = const HostPowerSnapshot();
+    await _syncHostPower(tester);
+    expect(link.brightness, 80);
+    expect(
+      find.byKey(const Key('power-save-label'), skipOffstage: false),
+      findsNothing,
+    );
+  });
+
+  testWidgets('entra em economia na inatividade e restaura o brilho',
+      (tester) async {
+    final link = _FakeLink();
+    await pumpApp(tester, link: link);
+    expect(link.brightness, 80);
+
+    hostPower.snapshot = const HostPowerSnapshot(idleDimmed: true);
+    await _syncHostPower(tester);
+    expect(link.brightness, 20);
+    expect(
+      find.text('Inatividade: economia de energia.', skipOffstage: false),
+      findsOneWidget,
+    );
+
+    hostPower.snapshot = const HostPowerSnapshot();
+    await _syncHostPower(tester);
+    expect(link.brightness, 80);
+    expect(
+      find.byKey(const Key('power-save-label'), skipOffstage: false),
+      findsNothing,
+    );
   });
 
   testWidgets('atualiza o brilho enquanto o slider se move', (tester) async {
@@ -955,6 +1025,20 @@ class _FakeWeather extends WeatherClient {
       sunset: DateTime.utc(2025, 1, 1, 18, 41),
     );
   }
+}
+
+Future<void> _syncHostPower(WidgetTester tester) async {
+  final container =
+      ProviderScope.containerOf(tester.element(find.byType(HomePage)));
+  await container.read(minitelaControllerProvider.notifier).syncHostPower();
+  await tester.pump();
+}
+
+class _FakeHostPower extends HostPowerMonitor {
+  HostPowerSnapshot snapshot = const HostPowerSnapshot();
+
+  @override
+  Future<HostPowerSnapshot> collect() async => snapshot;
 }
 
 class _FakeMetrics extends SystemMetrics {
