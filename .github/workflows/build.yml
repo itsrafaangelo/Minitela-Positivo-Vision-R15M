@@ -50,9 +50,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: minitela-assets
-          path: .
+          path: assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: minitela-acf
+          path: assets/acf
       - name: Conferir Texture.acf antes do build
         run: |
+          ls -la assets/acf
           test -f assets/acf/Texture.acf
           size=$(stat -c%s assets/acf/Texture.acf)
           test "$size" -ge 100000
@@ -83,10 +88,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: minitela-assets
-          path: .
+          path: assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: minitela-acf
+          path: assets/acf
       - name: Conferir Texture.acf antes do build
         shell: pwsh
         run: |
+          Get-ChildItem assets/acf
           $acf = "assets/acf/Texture.acf"
           if (-not (Test-Path $acf)) { throw "Texture.acf não foi compilado antes do app." }
           $size = (Get-Item $acf).Length
