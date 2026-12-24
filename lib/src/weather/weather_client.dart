@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 
-import '../config/env.dart';
 import '../net/tls.dart';
 
 class WeatherNow {
@@ -58,20 +57,20 @@ class WeatherClient {
 
   final Dio _dio;
 
-  Future<WeatherNow> fetch(
-    AppEnv env, {
-    String? city,
-    String? state,
-    String? country,
+  Future<WeatherNow> fetch({
+    required String apiKey,
+    required String city,
+    String state = '',
+    String country = '',
   }) async {
-    if (!env.hasApiKey) {
+    if (apiKey.trim().isEmpty) {
       throw WeatherException(
-        'Preencha OPENWEATHER_API_KEY no arquivo .env.',
+        'Cadastre a chave da API OpenWeather em Configuração.',
       );
     }
-    final placeCity = (city ?? env.city).trim();
-    final placeState = (state ?? env.state).trim();
-    final placeCountry = (country ?? env.country).trim();
+    final placeCity = city.trim();
+    final placeState = state.trim();
+    final placeCountry = country.trim();
     if (placeCity.isEmpty) {
       throw WeatherException('Informe a cidade para buscar o clima.');
     }
@@ -88,7 +87,7 @@ class WeatherClient {
           'q': query,
           'units': 'metric',
           'lang': 'pt_br',
-          'appid': env.openWeatherApiKey,
+          'appid': apiKey.trim(),
         },
       );
       return parseCurrentWeather(response.data ?? {}, query);

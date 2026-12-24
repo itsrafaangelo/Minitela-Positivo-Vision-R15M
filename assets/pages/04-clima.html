@@ -6,59 +6,59 @@
   <title>Página 4 · Clima</title>
   <link rel="stylesheet" href="screen.css">
   <style>
-    .weather-icon { left: 4px; top: 30px; width: 90px; height: 74px; }
-    .weather-icon img { width: 90px; height: 74px; image-rendering: auto; }
-    .city { left: 98px; top: 34px; width: 134px; height: 26px; font-size: 22px; font-weight: 700; }
-    .temp { left: 98px; top: 62px; width: 134px; height: 36px; font-size: 30px; font-weight: 700; }
-    .rule { position: absolute; left: 8px; top: 108px; width: 224px; border-top: 1px solid var(--line); }
-    .cell { height: 22px; font-size: 15px; line-height: 22px; }
-    .full { left: 12px; width: 216px; text-align: center; }
-    .half { width: 116px; text-align: center; font-size: 14px; }
-    .c1 { left: 4px; } .c2 { left: 120px; }
-    .r1 { top: 114px; } .r2 { top: 136px; } .r3 { top: 160px; }
-    .sun-icon { width: 22px; height: 22px; }
-    .sun-icon img { width: 22px; height: 22px; }
-    .sun-text { left: 34px; width: 190px; height: 22px; font-size: 15px; line-height: 22px; }
-    .rise-icon { left: 10px; top: 186px; }
-    .rise-text { top: 186px; }
-    .set-icon { left: 10px; top: 210px; }
-    .set-text { top: 210px; }
+    .weather-icon { left: 6px; top: 36px; width: 78px; height: 64px; }
+    .weather-icon img { width: 78px; height: 64px; }
+    .city { left: 92px; top: 38px; width: 136px; height: 24px; font-size: 22px; font-weight: 700; letter-spacing: -1px; }
+    .city-2 { left: 92px; top: 60px; width: 136px; height: 24px; font-size: 22px; font-weight: 700; letter-spacing: -1px; display: none; }
+    .temp { left: 92px; top: 62px; width: 136px; height: 36px; font-size: 30px; font-weight: 700; }
+    .rule-a { top: 108px; }
+    .cell { height: 15px; font-size: 15px; line-height: 15px; }
+    .full { left: 12px; width: 216px; }
+    .half { width: 108px; }
+    .c1 { left: 12px; }
+    .c2 { left: 120px; }
+    .r1 { top: 116px; }
+    .r2 { top: 135px; }
+    .r3 { top: 154px; }
+    .sun-icon { width: 20px; height: 20px; }
+    .sun-text { left: 38px; width: 190px; height: 20px; font-size: 15px; line-height: 20px; }
+    .rise-icon { left: 12px; top: 173px; }
+    .rise-text { top: 173px; }
+    .set-icon { left: 12px; top: 197px; }
+    .set-text { top: 197px; }
   </style>
 </head>
 <body>
   <!--
     Página 4 (registrador 2 = 4). data.json id "3", Weather.
-    Ícone: 1110, número.
-      0 sol, 1 entre nuvens, 2 nublado, 3 chuva, 4 lua,
-      5 lua entre nuvens, 6 neve, 7 vento, 8 desconhecido.
-    Cidade 2027, temperatura 2030, mínima 2031, máxima 2032.
+    Ícone 1110. Cidade 2027, temperatura 2030, mínima 2031, máxima 2032.
     Umidade 1119, sensação 1124, nascer 1114, pôr do sol 1121.
-    Nascer e pôr usam PNG estático 22×22 ao lado do horário.
-    Preview: ?quadro=0..8
+    Quebra da cidade: 1146. Linhas 1147 e 1148.
   -->
   <main class="screen" data-page="4" data-ahmi-id="3" data-name="Clima">
     <header class="header">
       <div class="title">Clima</div>
-      <div class="clock" data-register="2006" data-kind="text" data-max-bytes="48">19/12 12:43</div>
+      <div class="clock" data-register="2006" data-kind="text" data-max-bytes="48">20/12 16:55</div>
     </header>
     <div class="icon weather-icon" data-register="1110" data-kind="number" data-preview="2">
       <img id="weather-icon" src="../icons/png/clima/nublado.png" alt="Nublado">
     </div>
-    <div class="field city" data-register="2027" data-kind="text" data-max-bytes="48">Maricá</div>
-    <div class="field temp accent" data-register="2030" data-kind="text" data-max-bytes="48">30.8°</div>
-    <div class="rule"></div>
-    <div class="field cell full r1" data-register="1119" data-kind="text" data-max-bytes="48">Umidade 76%</div>
-    <div class="field cell full r2" data-register="1124" data-kind="text" data-max-bytes="48">Sensação 37.8°</div>
-    <div class="field cell half c1 r3" data-register="2031" data-kind="text" data-max-bytes="48">Mín 30.8°</div>
-    <div class="field cell half c2 r3" data-register="2032" data-kind="text" data-max-bytes="48">Máx 30.8°</div>
-    <div class="icon sun-icon rise-icon">
+    <div class="field city" id="city-line" data-register="2027" data-kind="text" data-max-bytes="48">Maricá</div>
+    <div class="field city-2" id="city-line-2"></div>
+    <div class="field temp accent" id="temp" data-register="2030" data-kind="text" data-max-bytes="48">30.8°</div>
+    <div class="rule rule-a" id="rule"></div>
+    <div class="field cell full r1" id="humidity" data-register="1119" data-kind="text" data-max-bytes="48">Umidade 76%</div>
+    <div class="field cell full r2" id="feels" data-register="1124" data-kind="text" data-max-bytes="48">Sensação 37.8°</div>
+    <div class="field cell half c1 r3" id="tmin" data-register="2031" data-kind="text" data-max-bytes="48">Mín 30.8°</div>
+    <div class="field cell half c2 r3" id="tmax" data-register="2032" data-kind="text" data-max-bytes="48">Máx 30.8°</div>
+    <div class="icon sun-icon rise-icon" id="rise-icon">
       <img src="../icons/png/clima/nascer-do-sol.png" alt="Nascer do sol">
     </div>
-    <div class="field sun-text rise-text" data-register="1114" data-kind="text" data-max-bytes="48">Nascer 05:02</div>
-    <div class="icon sun-icon set-icon">
+    <div class="field sun-text rise-text" id="rise-text" data-register="1114" data-kind="text" data-max-bytes="48">Nascer 05:02</div>
+    <div class="icon sun-icon set-icon" id="set-icon">
       <img src="../icons/png/clima/por-do-sol.png" alt="Pôr do sol">
     </div>
-    <div class="field sun-text set-text" data-register="1121" data-kind="text" data-max-bytes="48">Pôr 18:34</div>
+    <div class="field sun-text set-text" id="set-text" data-register="1121" data-kind="text" data-max-bytes="48">Pôr 18:34</div>
   </main>
   <script>
     const frames = [
@@ -72,13 +72,64 @@
       ["vento", "Vento"],
       ["desconhecido", "Desconhecido"],
     ];
-    const raw = new URLSearchParams(location.search).get("quadro");
+    const params = new URLSearchParams(location.search);
+    const raw = params.get("quadro");
     const index = raw === null ? 2 : Number(raw);
     const frame = frames[index] || frames[8];
     const icon = document.getElementById("weather-icon");
     icon.src = "../icons/png/clima/" + frame[0] + ".png";
     icon.alt = frame[1];
     icon.parentElement.dataset.preview = String(frames[index] ? index : 8);
+
+    const boxWidth = 136;
+    const advance = 12;
+    const tempShiftWhenWrapped = 22;
+    const shiftWhenWrapped = 20;
+    function textWidth(text) {
+      return [...text].length * advance;
+    }
+    function cityLines(city) {
+      const text = city.trim();
+      if (!text) return ["—"];
+      if (textWidth(text) <= boxWidth) return [text];
+      const words = text.split(/\s+/);
+      const lines = [""];
+      for (const word of words) {
+        const current = lines[lines.length - 1];
+        const next = current ? current + " " + word : word;
+        if (textWidth(next) <= boxWidth || !current) {
+          lines[lines.length - 1] = next;
+          continue;
+        }
+        if (lines.length === 1) {
+          lines.push(word);
+          continue;
+        }
+        lines[1] = lines[1] + " " + word;
+      }
+      return lines.filter(Boolean);
+    }
+    const city = params.get("cidade") || "Maricá";
+    const lines = cityLines(city);
+    const wrapped = lines.length > 1;
+    const tempShift = wrapped ? tempShiftWhenWrapped : 0;
+    const shift = wrapped ? shiftWhenWrapped : 0;
+    document.getElementById("city-line").textContent = lines[0];
+    const second = document.getElementById("city-line-2");
+    if (wrapped) {
+      second.style.display = "block";
+      second.textContent = lines[1];
+    }
+    document.getElementById("temp").style.top = (62 + tempShift) + "px";
+    document.getElementById("rule").style.top = (108 + shift) + "px";
+    document.getElementById("humidity").style.top = (116 + shift) + "px";
+    document.getElementById("feels").style.top = (135 + shift) + "px";
+    document.getElementById("tmin").style.top = (154 + shift) + "px";
+    document.getElementById("tmax").style.top = (154 + shift) + "px";
+    document.getElementById("rise-icon").style.top = (173 + shift) + "px";
+    document.getElementById("rise-text").style.top = (173 + shift) + "px";
+    document.getElementById("set-icon").style.top = (197 + shift) + "px";
+    document.getElementById("set-text").style.top = (197 + shift) + "px";
   </script>
 </body>
 </html>

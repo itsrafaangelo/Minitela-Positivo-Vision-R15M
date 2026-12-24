@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:minitela/src/config/env.dart';
 import 'package:minitela/src/protocol/registers.dart';
 import 'package:minitela/src/weather/weather_client.dart';
 
@@ -102,6 +101,13 @@ void main() {
       'Pôr 18:41',
     );
     expect(climateSunriseLabel(null), 'Nascer --:--');
+    expect(climateCityLines('Maricá'), ['Maricá']);
+    expect(climateCityWraps('Maricá'), isFalse);
+    expect(climateCityLines('São João da Boa Vista'), [
+      'São João da',
+      'Boa Vista',
+    ]);
+    expect(climateLayoutShift('São João da Boa Vista'), climateDetailShift);
   });
 
   test('consulta a Current Weather API 2.5 pelo nome da cidade', () async {
@@ -128,12 +134,10 @@ void main() {
       );
 
     final weather = await WeatherClient(dio: dio).fetch(
-      const AppEnv(
-        openWeatherApiKey: 'chave',
-        city: 'Maricá',
-        state: 'RJ',
-        country: 'BR',
-      ),
+      apiKey: 'chave',
+      city: 'Maricá',
+      state: 'RJ',
+      country: 'BR',
     );
 
     expect(captured.uri.path, '/data/2.5/weather');
@@ -143,15 +147,13 @@ void main() {
     expect(weather.description, 'nuvens dispersas');
   });
 
-  test('pede a chave quando o .env está vazio', () async {
+  test('pede a chave quando ela ainda não foi cadastrada', () async {
     expect(
       () => WeatherClient(dio: Dio()).fetch(
-        const AppEnv(
-          openWeatherApiKey: '',
-          city: 'Maricá',
-          state: 'RJ',
-          country: 'BR',
-        ),
+        apiKey: '',
+        city: 'Maricá',
+        state: 'RJ',
+        country: 'BR',
       ),
       throwsA(isA<WeatherException>()),
     );

@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
 
+import '../format.dart';
 import '../protocol/frame.dart';
 import '../protocol/registers.dart';
 import '../serial/serial_port.dart';
@@ -18,9 +18,18 @@ abstract class ScreenLink {
 
   Future<void> showPage(int page);
 
-  Future<void> writeNumbers(List<RegisterValue> registers);
+  Future<void> writeNumbers(
+    List<RegisterValue> registers, {
+    Duration? timeout,
+    int? retries,
+  });
 
-  Future<void> writeText(int register, String text);
+  Future<void> writeText(
+    int register,
+    String text, {
+    Duration? timeout,
+    int? retries,
+  });
 
   Future<int?> readNumber(int register);
 
@@ -95,7 +104,11 @@ class SerialScreenLink implements ScreenLink {
   }
 
   @override
-  Future<void> writeNumbers(List<RegisterValue> registers) {
+  Future<void> writeNumbers(
+    List<RegisterValue> registers, {
+    Duration? timeout,
+    int? retries,
+  }) {
     return _exclusive(() async {
       for (var index = 0; index < registers.length; index += 16) {
         final end =
@@ -104,19 +117,28 @@ class SerialScreenLink implements ScreenLink {
           cmdSetRegister,
           encodeNumberWrite(registers.sublist(index, end)),
           expect: cmdSetRegisterResponse,
+          timeout: timeout ?? const Duration(seconds: 2),
+          retries: retries ?? 3,
         );
       }
     });
   }
 
   @override
-  Future<void> writeText(int register, String text) {
+  Future<void> writeText(
+    int register,
+    String text, {
+    Duration? timeout,
+    int? retries,
+  }) {
     final bytes = _clip(text);
     return _exclusive(() async {
       await _transact(
         cmdSetRegister,
         encodeTextWrite(register, bytes),
         expect: cmdSetRegisterResponse,
+        timeout: timeout ?? const Duration(seconds: 2),
+        retries: retries ?? 3,
       );
     });
   }
@@ -184,14 +206,4 @@ class SerialScreenLink implements ScreenLink {
   }
 }
 
-List<int> _clip(String text) {
-  final encoded = utf8.encode(text);
-  if (encoded.length <= 48) {
-    return encoded;
-  }
-  var end = 48;
-  while (end > 0 && (encoded[end] & 0xC0) == 0x80) {
-    end--;
-  }
-  return encoded.sublist(0, end);
-}
+List<int> _clip(String text) => encodeScreenText(text);

@@ -6,3 +6,14 @@ A cada push, a action em `.github/workflows/build.yml` rasteriza os SVGs, compil
 
 - `Minitela-x86_64.AppImage`
 - `Minitela-Setup.exe`
+- o artefato `minitela-acf` com o `Texture.acf`
+
+O `Texture.acf` fica em `assets/acf/` só na máquina local e não entra no git. No computador, o app copia esse arquivo para `~/.local/share/minitela/flash/` (ou `%APPDATA%\minitela\flash` no Windows) e grava a flash da minitela.
+
+Na primeira inicialização o app sugere abrir junto com o sistema. Depois, isso fica na configuração: no Linux grava `~/.config/autostart/minitela.desktop`; no Windows, a chave `Run` do usuário.
+
+Para baixar as dependências neste Fedora:
+
+```bash
+bash tool/pub_get.sh
+```

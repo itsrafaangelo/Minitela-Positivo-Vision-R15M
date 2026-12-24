@@ -32,12 +32,13 @@ class AdwaitaColors {
 ThemeData adwaitaTheme(GnomeAppearance appearance) {
   final dark = appearance.isDark;
   final accent = appearance.accent;
-  final window = dark ? AdwaitaColors.darkWindow : AdwaitaColors.lightWindow;
-  final view = dark ? AdwaitaColors.darkView : AdwaitaColors.lightView;
-  final header = dark ? AdwaitaColors.darkHeader : AdwaitaColors.lightHeader;
-  final card = dark ? AdwaitaColors.darkCard : AdwaitaColors.lightCard;
-  final text = dark ? AdwaitaColors.darkText : AdwaitaColors.lightText;
-  final muted = dark ? AdwaitaColors.darkMuted : AdwaitaColors.lightMuted;
+  final palette = appearance.palette;
+  final window = palette.window;
+  final view = palette.view;
+  final header = palette.header;
+  final card = palette.card;
+  final text = palette.text;
+  final muted = palette.muted;
   final outline = dark ? const Color(0x38FFFFFF) : const Color(0x33000006);
   final scheme = ColorScheme(
     brightness: appearance.brightness,
@@ -52,8 +53,7 @@ ThemeData adwaitaTheme(GnomeAppearance appearance) {
     onSurfaceVariant: muted,
     outline: outline,
     outlineVariant: outline,
-    surfaceContainerHighest:
-        dark ? AdwaitaColors.darkHeader : AdwaitaColors.lightSidebar,
+    surfaceContainerHighest: dark ? palette.header : palette.sidebar,
     surfaceContainerHigh: card,
     surfaceContainer: view,
   );
@@ -64,7 +64,7 @@ ThemeData adwaitaTheme(GnomeAppearance appearance) {
     colorScheme: scheme,
     scaffoldBackgroundColor: window,
     canvasColor: window,
-    cardColor: dark ? const Color(0xFF2A2A2E) : AdwaitaColors.lightCard,
+    cardColor: dark ? palette.dialog : palette.card,
     dividerColor: outline,
     fontFamily: _fontFamily(),
     splashFactory: InkRipple.splashFactory,
@@ -78,7 +78,7 @@ ThemeData adwaitaTheme(GnomeAppearance appearance) {
       scrolledUnderElevation: 0,
     ),
     cardTheme: CardTheme(
-      color: dark ? const Color(0xFF2A2A2E) : AdwaitaColors.lightCard,
+      color: dark ? palette.dialog : palette.card,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -131,7 +131,7 @@ ThemeData adwaitaTheme(GnomeAppearance appearance) {
     ),
     chipTheme: base.chipTheme.copyWith(
       selectedColor: accent,
-      backgroundColor: dark ? const Color(0xFF2E2E32) : const Color(0xFFE6E6E8),
+      backgroundColor: palette.sidebar,
       disabledColor: outline,
       labelStyle: TextStyle(color: text, fontWeight: FontWeight.w600),
       secondaryLabelStyle:
@@ -158,13 +158,11 @@ ThemeData adwaitaTheme(GnomeAppearance appearance) {
     ),
     dropdownMenuTheme: DropdownMenuThemeData(
       menuStyle: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(
-          dark ? const Color(0xFF36363A) : AdwaitaColors.lightCard,
-        ),
+        backgroundColor: WidgetStatePropertyAll(palette.dialog),
       ),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: dark ? const Color(0xFF36363A) : AdwaitaColors.lightCard,
+      color: palette.dialog,
     ),
   );
 }
@@ -177,11 +175,11 @@ String _fontFamily() {
 }
 
 Color adwaitaWindowColor(GnomeAppearance appearance) {
-  return appearance.isDark
-      ? AdwaitaColors.darkWindow
-      : AdwaitaColors.lightWindow;
+  return appearance.palette.window;
 }
 
 Color adwaitaCardColor(GnomeAppearance appearance) {
-  return appearance.isDark ? const Color(0xFF2A2A2E) : AdwaitaColors.lightCard;
+  return appearance.isDark
+      ? appearance.palette.dialog
+      : appearance.palette.card;
 }

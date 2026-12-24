@@ -8,37 +8,35 @@
   <style>
     .row-icon { width: 28px; height: 28px; }
     .temp-icon { width: 22px; height: 22px; }
-    .label { height: 22px; font-size: 15px; line-height: 22px; color: var(--muted); }
-    .value { height: 28px; font-size: 22px; font-weight: 700; line-height: 28px; }
-    .cpu-icon { left: 12px; top: 42px; }
-    .cpu-label { left: 46px; top: 36px; width: 80px; }
-    .cpu-value { left: 46px; top: 54px; width: 80px; }
-    .cpu-temp-icon { left: 132px; top: 50px; }
-    .cpu-temp { left: 156px; top: 48px; width: 72px; height: 28px; font-size: 22px; font-weight: 700; line-height: 28px; }
-    .ram-icon { left: 12px; top: 104px; }
-    .ram-label { left: 46px; top: 98px; width: 80px; }
-    .ram-value { left: 46px; top: 116px; width: 170px; }
-    .gpu-icon { left: 12px; top: 166px; }
-    .gpu-label { left: 46px; top: 160px; width: 80px; }
-    .gpu-value { left: 46px; top: 178px; width: 80px; }
-    .gpu-temp-icon { left: 132px; top: 174px; }
-    .gpu-temp { left: 156px; top: 172px; width: 72px; height: 28px; font-size: 22px; font-weight: 700; line-height: 28px; }
-    .rule { position: absolute; left: 12px; width: 216px; border-top: 1px solid var(--line); }
-    .rule-a { top: 90px; }
-    .rule-b { top: 152px; }
+    .label { height: 18px; font-size: 15px; line-height: 18px; color: var(--muted); }
+    .value { height: 26px; font-size: 22px; font-weight: 700; line-height: 26px; }
+    .cpu-icon { left: 12px; top: 46px; }
+    .cpu-label { left: 48px; top: 40px; width: 72px; }
+    .cpu-value { left: 48px; top: 56px; width: 72px; }
+    .cpu-temp-icon { left: 136px; top: 54px; }
+    .cpu-temp { left: 160px; top: 50px; width: 68px; height: 26px; font-size: 22px; font-weight: 700; line-height: 26px; }
+    .ram-icon { left: 12px; top: 110px; }
+    .ram-label { left: 48px; top: 104px; width: 72px; }
+    .ram-amount { left: 86px; top: 104px; width: 142px; text-align: right; }
+    .ram-value { left: 48px; top: 120px; width: 168px; }
+    .gpu-icon { left: 12px; top: 174px; }
+    .gpu-label { left: 48px; top: 168px; width: 72px; }
+    .gpu-value { left: 48px; top: 184px; width: 72px; }
+    .gpu-temp-icon { left: 136px; top: 182px; }
+    .gpu-temp { left: 160px; top: 178px; width: 68px; height: 26px; font-size: 22px; font-weight: 700; line-height: 26px; }
+    .rule-a { top: 92px; }
+    .rule-b { top: 156px; }
   </style>
 </head>
 <body>
   <!--
     Página 1 (registrador 2 = 1). Substitui a página de mensagens do WhatsApp.
-    CPU uso+temp: 1140. RAM: 1141. GPU uso+temp: 1125.
-    Os pacotes atuais não têm ícone próprio de CPU, RAM ou GPU.
-    CPU usa gauge, RAM usa database, GPU usa display, temperatura usa thermometer.
+    CPU 1140, temp CPU 1126, RAM 1141, RAM usada/total 1145, GPU 1125, temp GPU 1127.
   -->
   <main class="screen" data-page="1" data-ahmi-id="0" data-name="Sistema">
     <header class="header">
       <div class="title">Sistema</div>
-      <div class="clock" data-register="2006" data-kind="text" data-max-bytes="48">19/12 12:43</div>
+      <div class="clock" data-register="2006" data-kind="text" data-max-bytes="48">20/12 16:55</div>
     </header>
     <div class="icon row-icon cpu-icon">
       <img src="../icons/png/sistema/cpu.png" alt="CPU">
@@ -54,6 +52,7 @@
       <img src="../icons/png/sistema/ram.png" alt="RAM">
     </div>
     <div class="field label ram-label">RAM</div>
+    <div class="field label ram-amount" data-register="1145" data-kind="text" data-max-bytes="48">9.4 / 15.4 GB</div>
     <div class="field value ram-value" data-register="1141" data-kind="text" data-max-bytes="48">61%</div>
     <div class="rule rule-b"></div>
     <div class="icon row-icon gpu-icon">

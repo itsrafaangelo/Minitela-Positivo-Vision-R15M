@@ -1,5 +1,6 @@
-import 'dart:convert';
 import 'dart:typed_data';
+
+import '../format.dart';
 
 /// Quadro da Minitela:
 /// `[0x41 0x48] [controle 2 BE] [tipo 2 BE] [conteúdo] [crc 2 BE] [0x4D 0x49]`.
@@ -8,6 +9,16 @@ const cmdHandshake = 0x0080;
 const cmdHandshakeResponse = 0x00C0;
 const cmdReboot = 0x0070;
 const cmdRebootResponse = 0x00B0;
+const cmdSwitchState = 0x0071;
+const cmdSwitchStateResponse = 0x00B1;
+const cmdRequestDownload = 0x0081;
+const cmdRequestDownloadResponse = 0x00C1;
+const cmdDownloadData = 0x0082;
+const cmdDownloadDataResponse = 0x00C2;
+const cmdDownloadStatus = 0x0085;
+const cmdDownloadStatusResponse = 0x00C5;
+const cmdDownloadComplete = 0x008F;
+const cmdDownloadCompleteResponse = 0x00CF;
 const cmdSetRegister = 0x0090;
 const cmdSetRegisterResponse = 0x00D0;
 
@@ -258,7 +269,7 @@ String? parseTextRead(Uint8List content, int id) {
   if (content.length < 5 + length) {
     return null;
   }
-  return utf8.decode(content.sublist(5, 5 + length), allowMalformed: true);
+  return decodeScreenText(content.sublist(5, 5 + length));
 }
 
 int readU32(Uint8List bytes) {

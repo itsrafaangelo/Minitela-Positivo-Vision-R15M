@@ -37,3 +37,5 @@ ahmi/toolchain/Gen/file.zip
 ahmi/toolchain/Gen/ACF/
 ahmi/toolchain/Gen/json/
 dist/
+assets/acf/*
+!assets/acf/.gitkeep

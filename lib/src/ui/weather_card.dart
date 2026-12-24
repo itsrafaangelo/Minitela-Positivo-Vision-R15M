@@ -1,37 +1,37 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
-import '../config/env.dart';
+import '../config/settings_store.dart';
 import '../state/minitela_controller.dart';
 import '../weather/weather_client.dart';
 
 final weatherClientProvider = Provider<WeatherClient>((ref) => WeatherClient());
 
-final appEnvLoaderProvider = Provider<Future<AppEnv> Function()>(
-  (ref) => () async => AppEnv.fromMap(await loadEnvFile()),
-);
+final settingsStoreProvider = Provider<SettingsStore>((ref) => SettingsStore());
 
 class WeatherCard extends HookConsumerWidget {
-  const WeatherCard({super.key, required this.cardBuilder});
+  const WeatherCard({
+    super.key,
+    required this.cardBuilder,
+    this.enabled = true,
+  });
 
   final Widget Function({
     required String title,
     required Widget child,
   }) cardBuilder;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).colorScheme;
-    final view = ref.watch(minitelaControllerProvider);
     final controller = ref.read(minitelaControllerProvider.notifier);
     final weatherClient = ref.read(weatherClientProvider);
-    final loadEnv = ref.read(appEnvLoaderProvider);
-    final env = useState<AppEnv?>(null);
+    final store = ref.read(settingsStoreProvider);
     final city = useTextEditingController();
     final state = useTextEditingController();
     final country = useTextEditingController();
@@ -39,64 +39,72 @@ class WeatherCard extends HookConsumerWidget {
     final weather = useState<WeatherNow?>(null);
     final error = useState<String?>(null);
     final updatedAt = useState<DateTime?>(null);
-
-    Future<void> sendToScreen(WeatherNow reading,
-        {bool showPage = true}) async {
-      if (!ref.read(minitelaControllerProvider).connected) {
-        return;
-      }
-      await controller.sendWeather(reading, showPage: showPage);
-    }
+    final searched = useRef(false);
+    final active = useRef(true);
+    final timer = useRef<Timer?>(null);
 
     Future<void> search() async {
-      final current = env.value ?? await loadEnv();
-      env.value = current;
+      if (!active.value) {
+        return;
+      }
       loading.value = true;
       error.value = null;
       try {
+        final settings = await store.load();
+        await store.save(
+          settings.copyWith(
+            city: city.text.trim(),
+            state: state.text.trim(),
+            country: country.text.trim(),
+          ),
+        );
         final reading = await weatherClient.fetch(
-          current,
+          apiKey: settings.apiKey,
           city: city.text,
           state: state.text,
           country: country.text,
         );
+        if (!active.value) {
+          return;
+        }
         weather.value = reading;
         updatedAt.value = DateTime.now();
-        await sendToScreen(reading, showPage: false);
+        searched.value = true;
+        timer.value ??= Timer.periodic(weatherRefreshInterval, (_) {
+          if (active.value && searched.value) {
+            search();
+          }
+        });
+        await controller.sendWeather(reading, showPage: false);
       } catch (caught) {
+        if (!active.value) {
+          return;
+        }
         weather.value = null;
         error.value = caught.toString();
       } finally {
-        loading.value = false;
+        if (active.value) {
+          loading.value = false;
+        }
       }
     }
 
     useEffect(() {
-      var cancelled = false;
-      Timer? timer;
-      loadEnv().then((loaded) async {
-        if (cancelled) {
+      active.value = true;
+      store.load().then((settings) {
+        if (!active.value) {
           return;
         }
-        env.value = loaded;
-        city.text = loaded.city;
-        state.text = loaded.state;
-        country.text = loaded.country;
-        if (Platform.environment.containsKey('FLUTTER_TEST')) {
-          return;
+        city.text = settings.city;
+        state.text = settings.state;
+        country.text = settings.country;
+        if (settings.hasApiKey && settings.city.trim().isNotEmpty) {
+          search();
         }
-        if (loaded.hasApiKey && loaded.city.trim().isNotEmpty) {
-          await search();
-        }
-        timer = Timer.periodic(weatherRefreshInterval, (_) {
-          if (!cancelled) {
-            search();
-          }
-        });
       });
       return () {
-        cancelled = true;
-        timer?.cancel();
+        active.value = false;
+        timer.value?.cancel();
       };
     }, const []);
 
@@ -108,13 +116,14 @@ class WeatherCard extends HookConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Digite o país, o estado e a cidade. A Current Weather API 2.5 consulta o tempo atual pelo nome, a cada 1 hora. Com a minitela conectada, a leitura vai para a tela de Clima.',
+            'Digite o país, o estado e a cidade. A consulta começa quando você clica em Buscar clima. Se a cidade já estiver salva, a página consulta e envia o clima ao abrir, e repete o envio a cada 1 hora.',
             style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
           ),
           SizedBox(height: 1.h),
           TextField(
             key: const Key('weather-city'),
             controller: city,
+            enabled: enabled,
             decoration: const InputDecoration(labelText: 'Cidade'),
           ),
           SizedBox(height: 1.h),
@@ -124,6 +133,7 @@ class WeatherCard extends HookConsumerWidget {
                 child: TextField(
                   key: const Key('weather-state'),
                   controller: state,
+                  enabled: enabled,
                   decoration: const InputDecoration(labelText: 'Estado'),
                 ),
               ),
@@ -132,6 +142,7 @@ class WeatherCard extends HookConsumerWidget {
                 child: TextField(
                   key: const Key('weather-country'),
                   controller: country,
+                  enabled: enabled,
                   decoration: const InputDecoration(labelText: 'País'),
                 ),
               ),
@@ -144,20 +155,9 @@ class WeatherCard extends HookConsumerWidget {
             children: [
               FilledButton.icon(
                 key: const Key('weather-fetch'),
-                onPressed: loading.value ? null : search,
+                onPressed: !enabled || loading.value ? null : search,
                 icon: const Icon(Icons.cloud_outlined),
                 label: const Text('Buscar clima'),
-              ),
-              FilledButton.tonalIcon(
-                key: const Key('weather-send'),
-                onPressed: reading == null ||
-                        loading.value ||
-                        view.busy ||
-                        !view.connected
-                    ? null
-                    : () => sendToScreen(reading),
-                icon: const Icon(Icons.monitor_outlined),
-                label: const Text('Enviar à minitela'),
               ),
             ],
           ),

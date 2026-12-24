@@ -30,11 +30,12 @@ WEATHER_FRAMES = (
     ("Desconhecido", "desconhecido.png"),
 )
 
-DARK = "rgba(24,40,64,1)"
-TEMP = "rgba(16,84,148,1)"
-LIGHT_BG = (236, 242, 248, 255)
-HEADER = (214, 226, 238, 255)
-LINE = (120, 150, 180, 255)
+DARK = "rgba(36,48,68,1)"
+TEMP = "rgba(184,92,56,1)"
+LIGHT_BG = (246, 241, 232, 255)
+HEADER = (231, 211, 192, 255)
+LINE = (196, 176, 154, 255)
+ACCENT = (184, 92, 56, 255)
 
 
 def clone_text(template: dict, *, widget_id: str, name: str, tag: str, w_id: int,
@@ -91,19 +92,19 @@ def clone_text(template: dict, *, widget_id: str, name: str, tag: str, w_id: int
         info["halfSpacing"] = -10
     else:
         widget["originFont"] = {
-            "src": "\\Inconsolata-19-bold-null-full-weather.png",
-            "w": 19,
-            "h": 19,
+            "src": "\\Inconsolata-15-bold-null-full-Portuguese.png",
+            "w": 15,
+            "h": 15,
             "paddingX": 3,
             "paddingY": 3,
-            "W": 25,
-            "H": 25,
-            "fontRange": "weather",
+            "W": 21,
+            "H": 21,
+            "fontRange": "Portuguese",
             "alphaType": 0,
             "paddingRatio": 1.3,
         }
-        info["spacing"] = -15
-        info["halfSpacing"] = -9
+        info["spacing"] = -8
+        info["halfSpacing"] = -8
     return widget
 
 
@@ -114,35 +115,48 @@ GIF_NAMES = (
 )
 
 
-def shrink_gifs(project: Path, data: dict) -> None:
-    """Keep one frame per slot so Texture.acf stays inside the 3 MB flash window."""
-    for name in GIF_NAMES:
+def sync_gifs(project: Path, data: dict) -> None:
+    """Keep all frames of each slot GIF and sync widget slices and delays."""
+    for page_index, name in enumerate(GIF_NAMES, start=4):
         src = project / name
         image = Image.open(src)
-        image.seek(0)
-        frame = image.convert("RGBA")
-        frame.save(src, format="GIF")
-    for page in data["pageList"]:
+        frame_count = max(1, getattr(image, "n_frames", 1))
+        durations: list[int] = []
+        for idx in range(frame_count):
+            image.seek(idx)
+            durations.append(max(20, int(image.info.get("duration", 100))))
+
+        page = data["pageList"][page_index]
         for canvas in page.get("canvasList", []):
             for sub in canvas.get("subCanvasList", []):
                 for widget in sub.get("widgetList", []):
                     if widget.get("subType") != "MyGIF":
                         continue
                     info = widget["info"]
-                    delay = info.get("delay", 100)
-                    info["delays"] = [delay]
+                    info["delays"] = durations
                     tex = widget["texList"][0]
                     slices = tex.get("slices") or []
-                    if slices:
-                        tex["slices"] = [slices[0]]
+                    if not slices:
+                        continue
+                    template = slices[0]
+                    new_slices = []
+                    for idx in range(frame_count):
+                        slice_ = copy.deepcopy(template)
+                        slice_["imgSrc"] = (
+                            f"{RESOURCE_PREFIX}/r-{page_index}-0-0-0-{idx}.png"
+                        )
+                        slice_["originSrc"] = f"{RESOURCE_PREFIX}/{name}_{idx}"
+                        new_slices.append(slice_)
+                    tex["slices"] = new_slices
+                    tex["currentSliceIdx"] = 0
 
 
 def paint_background(path: Path) -> None:
     image = Image.new("RGBA", (240, 240), LIGHT_BG)
     draw = ImageDraw.Draw(image)
-    draw.rectangle((0, 0, 239, 27), fill=HEADER)
-    draw.line((8, 27, 231, 27), fill=LINE, width=1)
-    draw.line((8, 108, 231, 108), fill=LINE, width=1)
+    draw.rectangle((0, 0, 239, 31), fill=HEADER)
+    draw.rectangle((0, 0, 3, 31), fill=ACCENT)
+    draw.line((8, 31, 231, 31), fill=LINE, width=1)
     image.save(path)
 
 
@@ -190,6 +204,40 @@ def static_icon(template: dict, *, widget_id: str, name: str, filename: str,
     return widget
 
 
+def mode_slide(template: dict, *, widget_id: str, name: str, visible: Image.Image,
+               dest_on: str, dest_off: str, left: int, top: int, width: int,
+               height: int, w_id: int, abs_left: int, abs_top: int,
+               show_when_wrapped: bool, project: Path) -> dict:
+    """MySlide whose slice follows Climate_Wrap: 0 compact, 1 wrapped."""
+    widget = copy.deepcopy(template)
+    widget["id"] = widget_id
+    widget["name"] = name
+    widget["tag"] = "Climate_Wrap"
+    widget["wId"] = w_id
+    widget["zIndex"] = 3
+    info = widget["info"]
+    info["left"] = left
+    info["top"] = top
+    info["width"] = width
+    info["height"] = height
+    info["absoluteLeft"] = abs_left
+    info["absoluteTop"] = abs_top
+    visible.save(project / dest_on)
+    Image.new("RGBA", visible.size, (0, 0, 0, 0)).save(project / dest_off)
+    slice_on = copy.deepcopy(widget["texList"][0]["slices"][0])
+    slice_off = copy.deepcopy(slice_on)
+    slice_on["imgName"] = name
+    slice_on["imgSrc"] = f"{RESOURCE_PREFIX}/{dest_on}"
+    slice_on["originSrc"] = slice_on["imgSrc"]
+    slice_off["imgName"] = f"{name}_off"
+    slice_off["imgSrc"] = f"{RESOURCE_PREFIX}/{dest_off}"
+    slice_off["originSrc"] = slice_off["imgSrc"]
+    slices = [slice_off, slice_on] if show_when_wrapped else [slice_on, slice_off]
+    widget["texList"][0]["slices"] = slices
+    widget["texList"][0]["currentSliceIdx"] = 0
+    return widget
+
+
 def ensure_tag(tags: list[dict], template: dict, *, name: str, register: int) -> None:
     for tag in tags:
         if tag.get("indexOfRegister") == register:
@@ -210,6 +258,26 @@ def ensure_tag(tags: list[dict], template: dict, *, name: str, register: int) ->
     tags.append(tag)
 
 
+def ensure_number_tag(tags: list[dict], template: dict, *, name: str, register: int) -> None:
+    for tag in tags:
+        if tag.get("indexOfRegister") == register:
+            tag["name"] = name
+            tag["showName"] = {"zh": name, "en": name}
+            tag["valueType"] = 0
+            tag["initValue"] = 0
+            tag["register"] = True
+            return
+    tag = copy.deepcopy(template)
+    tag["name"] = name
+    tag["showName"] = {"zh": name, "en": name}
+    tag["indexOfRegister"] = register
+    tag["valueType"] = 0
+    tag["initValue"] = 0
+    tag["register"] = True
+    tag["type"] = "custom"
+    tags.append(tag)
+
+
 def rebuild_climate(project: Path, data: dict) -> None:
     page = data["pageList"][3]
     top = page["canvasList"][0]
@@ -223,68 +291,132 @@ def rebuild_climate(project: Path, data: dict) -> None:
     for widget in top["subCanvasList"][0]["widgetList"]:
         widget["info"]["fontColor"] = DARK
 
-    current["y"] = 28
-    current["h"] = 80
+    current["y"] = 32
+    current["w"] = 240
+    current["h"] = 208
     icon, city_w, temp_w, *_ = current["subCanvasList"][0]["widgetList"]
-    icon["info"]["left"] = 4
-    icon["info"]["top"] = 2
-    icon["info"]["width"] = 90
-    icon["info"]["height"] = 74
-    icon["info"]["absoluteLeft"] = 4
-    icon["info"]["absoluteTop"] = 30
+    icon["info"]["left"] = 6
+    icon["info"]["top"] = 4
+    icon["info"]["width"] = 78
+    icon["info"]["height"] = 64
+    icon["info"]["absoluteLeft"] = 6
+    icon["info"]["absoluteTop"] = 36
     install_weather_icons(project, icon)
     city_w["info"].update({
-        "left": 98,
+        "left": 92,
         "top": 6,
-        "width": 134,
-        "height": 28,
+        "width": 136,
+        "height": 24,
         "fontColor": DARK,
-        "absoluteLeft": 98,
-        "absoluteTop": 34,
+        "align": "left",
+        "originX": "left",
+        "absoluteLeft": 92,
+        "absoluteTop": 38,
         "text": "Maricá",
     })
     temp_w["info"].update({
-        "left": 98,
-        "top": 34,
-        "width": 134,
-        "height": 40,
+        "left": 92,
+        "top": 30,
+        "width": 136,
+        "height": 36,
         "fontSize": 30,
         "fontColor": TEMP,
-        "absoluteLeft": 98,
+        "absoluteLeft": 92,
         "absoluteTop": 62,
         "text": "30.5°",
     })
-    current["subCanvasList"][0]["widgetList"] = [icon, city_w, temp_w]
-
-    details = copy.deepcopy(page["canvasList"][2])
-    details["id"] = "3.2"
-    details["name"] = "details"
-    details["x"] = 0
-    details["y"] = 108
-    details["w"] = 240
-    details["h"] = 132
-    details["zIndex"] = 3
-    fields = [
-        ("humidity", "Weather_2_Temp_Desc", "Umidade 81%", 8, 6, 224, 8, 114, 22, "center"),
-        ("feels", "Weather_3_Temp_Desc", "Sensação 32.0°", 8, 28, 224, 8, 136, 22, "center"),
-        ("tmin", "forecastTemp1", "Mín 28.0°", 8, 52, 112, 8, 160, 22, "center"),
-        ("tmax", "forecastTemp2", "Máx 31.4°", 120, 52, 112, 120, 160, 22, "center"),
-        ("sunrise", "Weather_Sunrise", "Nascer 05:12", 34, 78, 198, 34, 186, 19, "left"),
-        ("sunset", "Weather_Sunset", "Pôr 18:41", 34, 102, 198, 34, 210, 19, "left"),
+    city_line1 = clone_text(
+        city,
+        widget_id="3.1.0.3",
+        name="city_line1",
+        tag="Weather_City_1",
+        w_id=15,
+        text="",
+        left=92,
+        top=6,
+        width=136,
+        height=24,
+        font_size=22,
+        font_range="Portuguese",
+        color=DARK,
+        align="left",
+        abs_left=92,
+        abs_top=38,
+    )
+    city_line1["info"]["originX"] = "left"
+    city_line2 = clone_text(
+        city,
+        widget_id="3.1.0.4",
+        name="city_line2",
+        tag="Weather_City_2",
+        w_id=16,
+        text="",
+        left=92,
+        top=28,
+        width=136,
+        height=24,
+        font_size=22,
+        font_range="Portuguese",
+        color=DARK,
+        align="left",
+        abs_left=92,
+        abs_top=60,
+    )
+    city_line2["info"]["originX"] = "left"
+    temp_wrap = clone_text(
+        city,
+        widget_id="3.1.0.5",
+        name="temp_wrap",
+        tag="Weather_Temp_Wrap",
+        w_id=17,
+        text="",
+        left=92,
+        top=52,
+        width=136,
+        height=36,
+        font_size=30,
+        font_range="weather",
+        color=TEMP,
+        align="left",
+        abs_left=92,
+        abs_top=84,
+    )
+    current["subCanvasList"][0]["widgetList"] = [
+        icon, city_w, temp_w, city_line1, city_line2, temp_wrap,
     ]
-    widgets = []
+
+    # One body canvas avoids the firmware pushing a second canvas down when it
+    # overlaps the temperature block.
+    # Compact divider sits 8px below the weather icon (36+64=100 -> 108).
+    # Wrapped divider sits 8px below the wrapped temp (84+36=120 -> 128).
+    # Humidity ink starts 8px below the divider; font 15 paddingY 3 pulls tops up.
+    fields = [
+        ("humidity", "Weather_2_Temp_Desc", "Umidade 81%", 12, 81, 216, 12, 113, 15, "left"),
+        ("feels", "Weather_3_Temp_Desc", "Sensação 32.0°", 12, 100, 216, 12, 132, 15, "left"),
+        ("tmin", "forecastTemp1", "Mín 28.0°", 12, 119, 108, 12, 151, 15, "left"),
+        ("tmax", "forecastTemp2", "Máx 31.4°", 120, 119, 108, 120, 151, 15, "left"),
+        ("sunrise", "Weather_Sunrise", "Nascer 05:12", 38, 141, 190, 38, 173, 15, "left"),
+        ("sunset", "Weather_Sunset", "Pôr 18:41", 38, 165, 190, 38, 197, 15, "left"),
+        ("humidity_wrap", "Weather_Humidity_Wrap", "", 12, 101, 216, 12, 133, 15, "left"),
+        ("feels_wrap", "Weather_Feels_Wrap", "", 12, 120, 216, 12, 152, 15, "left"),
+        ("tmin_wrap", "Weather_Min_Wrap", "", 12, 139, 108, 12, 171, 15, "left"),
+        ("tmax_wrap", "Weather_Max_Wrap", "", 120, 139, 108, 120, 171, 15, "left"),
+        ("sunrise_wrap", "Weather_Sunrise_Wrap", "", 38, 161, 190, 38, 193, 15, "left"),
+        ("sunset_wrap", "Weather_Sunset_Wrap", "", 38, 185, 190, 38, 217, 15, "left"),
+    ]
+    widgets = list(current["subCanvasList"][0]["widgetList"])
     for index, (name, tag, text, left, top_y, width, abs_left, abs_top, font_size, align) in enumerate(fields):
         widgets.append(clone_text(
             city,
-            widget_id=f"3.2.0.{index}",
+            widget_id=f"3.1.0.{6 + index}",
             name=name,
             tag=tag,
-            w_id=7 + index,
+            w_id=25 + index,
             text=text,
             left=left,
             top=top_y,
             width=width,
-            height=22 if font_size < 22 else 28,
+            height=20 if font_size < 22 else 28,
             font_size=font_size,
             font_range="Portuguese",
             color=DARK,
@@ -292,40 +424,137 @@ def rebuild_climate(project: Path, data: dict) -> None:
             abs_left=abs_left,
             abs_top=abs_top,
         ))
-    widgets.append(static_icon(
+    detail_start = 6
+    for widget in widgets[detail_start:]:
+        widget["info"]["verticalAlign"] = "top"
+    for index in (4, 5, 10, 11):
+        widgets[detail_start + index]["info"]["verticalAlign"] = "middle"
+        widgets[detail_start + index]["info"]["height"] = 20
+
+    rule = Image.new("RGBA", (216, 2), (0, 0, 0, 0))
+    ImageDraw.Draw(rule).line((0, 0, 215, 0), fill=LINE, width=1)
+    sunrise_img = Image.open(ICON_DIR / "nascer-do-sol.png").convert("RGBA")
+    sunrise_img = sunrise_img.resize((20, 20), Image.Resampling.LANCZOS)
+    sunset_img = Image.open(ICON_DIR / "por-do-sol.png").convert("RGBA")
+    sunset_img = sunset_img.resize((20, 20), Image.Resampling.LANCZOS)
+    widgets.append(mode_slide(
         icon,
-        widget_id="3.2.0.6",
+        widget_id="3.1.0.18",
+        name="rule_compact",
+        visible=rule,
+        dest_on="r-3-1-rule.png",
+        dest_off="r-3-1-rule-off.png",
+        left=12,
+        top=76,
+        width=216,
+        height=2,
+        w_id=19,
+        abs_left=12,
+        abs_top=108,
+        show_when_wrapped=False,
+        project=project,
+    ))
+    widgets.append(mode_slide(
+        icon,
+        widget_id="3.1.0.19",
+        name="rule_wrap",
+        visible=rule,
+        dest_on="r-3-1-rule-wrap.png",
+        dest_off="r-3-1-rule-wrap-off.png",
+        left=12,
+        top=96,
+        width=216,
+        height=2,
+        w_id=20,
+        abs_left=12,
+        abs_top=128,
+        show_when_wrapped=True,
+        project=project,
+    ))
+    widgets.append(mode_slide(
+        icon,
+        widget_id="3.1.0.20",
         name="sunrise_icon",
-        filename="nascer-do-sol.png",
-        dest_name="r-3-2-sunrise.png",
-        left=10,
-        top=78,
-        size=22,
-        w_id=13,
-        abs_left=10,
-        abs_top=186,
+        visible=sunrise_img,
+        dest_on="r-3-1-sunrise.png",
+        dest_off="r-3-1-sunrise-off.png",
+        left=12,
+        top=141,
+        width=20,
+        height=20,
+        w_id=21,
+        abs_left=12,
+        abs_top=173,
+        show_when_wrapped=False,
         project=project,
     ))
-    widgets.append(static_icon(
+    widgets.append(mode_slide(
         icon,
-        widget_id="3.2.0.7",
+        widget_id="3.1.0.21",
         name="sunset_icon",
-        filename="por-do-sol.png",
-        dest_name="r-3-2-sunset.png",
-        left=10,
-        top=102,
-        size=22,
-        w_id=14,
-        abs_left=10,
-        abs_top=210,
+        visible=sunset_img,
+        dest_on="r-3-1-sunset.png",
+        dest_off="r-3-1-sunset-off.png",
+        left=12,
+        top=165,
+        width=20,
+        height=20,
+        w_id=22,
+        abs_left=12,
+        abs_top=197,
+        show_when_wrapped=False,
         project=project,
     ))
-    details["subCanvasList"][0]["widgetList"] = widgets
-    page["canvasList"] = [top, current, details]
-    page["backgroundColor"] = "rgb(236,242,248)"
+    widgets.append(mode_slide(
+        icon,
+        widget_id="3.1.0.22",
+        name="sunrise_icon_wrap",
+        visible=sunrise_img,
+        dest_on="r-3-1-sunrise-wrap.png",
+        dest_off="r-3-1-sunrise-wrap-off.png",
+        left=12,
+        top=161,
+        width=20,
+        height=20,
+        w_id=23,
+        abs_left=12,
+        abs_top=193,
+        show_when_wrapped=True,
+        project=project,
+    ))
+    widgets.append(mode_slide(
+        icon,
+        widget_id="3.1.0.23",
+        name="sunset_icon_wrap",
+        visible=sunset_img,
+        dest_on="r-3-1-sunset-wrap.png",
+        dest_off="r-3-1-sunset-wrap-off.png",
+        left=12,
+        top=185,
+        width=20,
+        height=20,
+        w_id=24,
+        abs_left=12,
+        abs_top=217,
+        show_when_wrapped=True,
+        project=project,
+    ))
+    current["subCanvasList"][0]["widgetList"] = widgets
+    page["canvasList"] = [top, current]
+    page["backgroundColor"] = "rgb(246,241,232)"
 
     ensure_tag(data["tagList"], tag_template, name="Weather_Sunrise", register=1114)
     ensure_tag(data["tagList"], tag_template, name="Weather_Sunset", register=1121)
+    ensure_number_tag(data["tagList"], tag_template, name="Climate_Wrap", register=1146)
+    ensure_tag(data["tagList"], tag_template, name="Weather_City_1", register=1147)
+    ensure_tag(data["tagList"], tag_template, name="Weather_City_2", register=1148)
+    ensure_tag(data["tagList"], tag_template, name="Weather_Temp_Wrap", register=1149)
+    ensure_tag(data["tagList"], tag_template, name="Weather_Humidity_Wrap", register=1151)
+    ensure_tag(data["tagList"], tag_template, name="Weather_Feels_Wrap", register=1152)
+    ensure_tag(data["tagList"], tag_template, name="Weather_Min_Wrap", register=1153)
+    ensure_tag(data["tagList"], tag_template, name="Weather_Max_Wrap", register=1154)
+    ensure_tag(data["tagList"], tag_template, name="Weather_Sunrise_Wrap", register=1155)
+    ensure_tag(data["tagList"], tag_template, name="Weather_Sunset_Wrap", register=1156)
     paint_background(project / "r-3-0.png")
 
 
@@ -347,7 +576,7 @@ def main() -> None:
 
     data = json.loads((PROJECT / "data.json").read_text(encoding="utf-8"))
     rebuild_climate(PROJECT, data)
-    shrink_gifs(PROJECT, data)
+    sync_gifs(PROJECT, data)
     (PROJECT / "data.json").write_text(
         json.dumps(data, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",

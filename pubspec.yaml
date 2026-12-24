@@ -18,6 +18,8 @@ dependencies:
   window_manager: 0.4.3
   skeletonizer: ^1.4.3
   dio: ^5.11.1
+  file_picker: ^8.3.2
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
@@ -36,3 +38,4 @@ flutter:
     - assets/icons/png/clima/
     - assets/icons/png/sistema/
     - assets/acf/
+    - assets/gifs/

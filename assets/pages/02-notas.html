@@ -7,21 +7,24 @@
   <link rel="stylesheet" href="screen.css">
   <style>
     .note {
-      left: 12px; top: 40px; width: 216px; height: 188px;
-      font-size: 22px; line-height: 26px;
+      left: 12px;
+      top: 48px;
+      width: 216px;
+      height: 176px;
+      font-size: 22px;
+      line-height: 28px;
     }
   </style>
 </head>
 <body>
   <!--
     Página 2 (registrador 2 = 2). data.json id "1", Reminder.
-    Texto da nota: 1090. O app corta em 48 bytes, embora a tag aceite mais.
-    Horário da nota 1091 existe no protocolo e não aparece nesta página.
+    Texto da nota: 1090. O app corta em 48 bytes.
   -->
   <main class="screen" data-page="2" data-ahmi-id="1" data-name="Notas">
     <header class="header">
       <div class="title">Notas</div>
-      <div class="clock" data-register="2006" data-kind="text" data-max-bytes="48">19/12 12:43</div>
+      <div class="clock" data-register="2006" data-kind="text" data-max-bytes="48">20/12 16:55</div>
     </header>
     <div class="field note wrap" data-register="1090" data-kind="text" data-max-bytes="48">Comprar café e pão.</div>
   </main>

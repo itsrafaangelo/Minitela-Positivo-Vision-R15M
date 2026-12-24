@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Cores de realce do GNOME 47+, iguais às do libadwaita 1.10.
+/// Reserva quando o GNOME não entrega a paleta ao vivo.
 const gnomeAccentColors = <String, Color>{
   'blue': Color(0xFF3584E4),
   'teal': Color(0xFF2190A4),
@@ -20,16 +20,112 @@ const gnomeAccentColors = <String, Color>{
 
 const gnomeDefaultAccent = 'blue';
 
+class GnomePalette {
+  const GnomePalette({
+    required this.window,
+    required this.view,
+    required this.header,
+    required this.sidebar,
+    required this.card,
+    required this.dialog,
+    required this.text,
+    required this.muted,
+  });
+
+  final Color window;
+  final Color view;
+  final Color header;
+  final Color sidebar;
+  final Color card;
+  final Color dialog;
+  final Color text;
+  final Color muted;
+
+  static GnomePalette fallback(Brightness brightness) {
+    if (brightness == Brightness.dark) {
+      return const GnomePalette(
+        window: Color(0xFF222226),
+        view: Color(0xFF1D1D20),
+        header: Color(0xFF2E2E32),
+        sidebar: Color(0xFF2E2E32),
+        card: Color(0x14FFFFFF),
+        dialog: Color(0xFF36363A),
+        text: Color(0xFFFFFFFF),
+        muted: Color(0xB3FFFFFF),
+      );
+    }
+    return const GnomePalette(
+      window: Color(0xFFFAFAFB),
+      view: Color(0xFFFFFFFF),
+      header: Color(0xFFFFFFFF),
+      sidebar: Color(0xFFEBEBED),
+      card: Color(0xFFFFFFFF),
+      dialog: Color(0xFFFAFAFB),
+      text: Color(0xCC000006),
+      muted: Color(0x99000006),
+    );
+  }
+
+  factory GnomePalette.fromGtk(
+      Map<String, dynamic> json, Brightness brightness) {
+    Color read(String key, Color fallback) {
+      final value = json[key];
+      if (value is! List || value.length < 3) {
+        return fallback;
+      }
+      final alpha = value.length > 3 ? (value[3] as num).round() : 255;
+      return Color.fromARGB(
+        alpha.clamp(0, 255),
+        (value[0] as num).round().clamp(0, 255),
+        (value[1] as num).round().clamp(0, 255),
+        (value[2] as num).round().clamp(0, 255),
+      );
+    }
+
+    final base = GnomePalette.fallback(brightness);
+    final text = read('text', base.text);
+    return GnomePalette(
+      window: read('window', base.window),
+      view: read('view', base.view),
+      header: read('header', base.header),
+      sidebar: read('sidebar', base.sidebar),
+      card: read('card', base.card),
+      dialog: read('dialog', base.dialog),
+      text: text,
+      muted: text.withOpacity(0.7),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is GnomePalette &&
+        other.window == window &&
+        other.view == view &&
+        other.header == header &&
+        other.sidebar == sidebar &&
+        other.card == card &&
+        other.dialog == dialog &&
+        other.text == text &&
+        other.muted == muted;
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(window, view, header, sidebar, card, dialog, text, muted);
+}
+
 class GnomeAppearance {
   const GnomeAppearance({
     required this.accentName,
     required this.accent,
     required this.brightness,
+    required this.palette,
   });
 
   final String accentName;
   final Color accent;
   final Brightness brightness;
+  final GnomePalette palette;
 
   bool get isDark => brightness == Brightness.dark;
 
@@ -45,15 +141,41 @@ class GnomeAppearance {
     required String accentName,
     required String colorScheme,
     Brightness fallbackBrightness = Brightness.light,
+    Color? accent,
+    GnomePalette? palette,
   }) {
     final name = gnomeAccentColors.containsKey(accentName)
         ? accentName
         : gnomeDefaultAccent;
+    final brightness =
+        brightnessForScheme(colorScheme, fallback: fallbackBrightness);
     return GnomeAppearance(
       accentName: name,
-      accent: gnomeAccentColors[name]!,
-      brightness:
-          brightnessForScheme(colorScheme, fallback: fallbackBrightness),
+      accent: accent ?? gnomeAccentColors[name]!,
+      brightness: brightness,
+      palette: palette ?? GnomePalette.fallback(brightness),
+    );
+  }
+
+  factory GnomeAppearance.fromGtk(Map<String, dynamic> json) {
+    final dark = json['dark'] == true;
+    final brightness = dark ? Brightness.dark : Brightness.light;
+    final palette = GnomePalette.fromGtk(json, brightness);
+    final accentValue = json['accent'];
+    Color accent = gnomeAccentColors[gnomeDefaultAccent]!;
+    if (accentValue is List && accentValue.length >= 3) {
+      accent = Color.fromARGB(
+        255,
+        (accentValue[0] as num).round().clamp(0, 255),
+        (accentValue[1] as num).round().clamp(0, 255),
+        (accentValue[2] as num).round().clamp(0, 255),
+      );
+    }
+    return GnomeAppearance(
+      accentName: nearestGnomeAccent(accent),
+      accent: accent,
+      brightness: brightness,
+      palette: palette,
     );
   }
 
@@ -62,11 +184,12 @@ class GnomeAppearance {
     return other is GnomeAppearance &&
         other.accentName == accentName &&
         other.accent == accent &&
-        other.brightness == brightness;
+        other.brightness == brightness &&
+        other.palette == palette;
   }
 
   @override
-  int get hashCode => Object.hash(accentName, accent, brightness);
+  int get hashCode => Object.hash(accentName, accent, brightness, palette);
 }
 
 Brightness brightnessForScheme(
@@ -109,10 +232,12 @@ Future<GnomeAppearance> windowsAppearance({
       fallbackBrightness: brightness,
     );
   }
+  final resolved = brightnessForScheme(scheme, fallback: brightness);
   return GnomeAppearance(
     accentName: nearestGnomeAccent(accent),
     accent: accent,
-    brightness: brightnessForScheme(scheme, fallback: brightness),
+    brightness: resolved,
+    palette: GnomePalette.fallback(resolved),
   );
 }
 
@@ -206,6 +331,10 @@ class SystemGnomeAppearanceSource implements GnomeAppearanceSource {
     final brightness =
         WidgetsBinding.instance.platformDispatcher.platformBrightness;
     if (Platform.isLinux) {
+      final live = await _readGtkPalette();
+      if (live != null) {
+        return live;
+      }
       final accent = await _gsettings('accent-color');
       final scheme = await _gsettings('color-scheme');
       if (accent != null || scheme != null) {
@@ -259,6 +388,40 @@ class SystemGnomeAppearanceSource implements GnomeAppearanceSource {
     } catch (_) {
       _watching = false;
     }
+  }
+
+  Future<GnomeAppearance?> _readGtkPalette() async {
+    final script = _gnomeColorsScript();
+    if (script == null) {
+      return null;
+    }
+    try {
+      final result = await Process.run('python3', [script.path]);
+      if (result.exitCode != 0) {
+        return null;
+      }
+      final decoded = jsonDecode('${result.stdout}');
+      if (decoded is Map<String, dynamic>) {
+        return GnomeAppearance.fromGtk(decoded);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  File? _gnomeColorsScript() {
+    var directory = Directory.current;
+    for (var i = 0; i < 6; i++) {
+      final script = File('${directory.path}/tool/gnome_colors.py');
+      if (script.existsSync()) {
+        return script;
+      }
+      final parent = directory.parent;
+      if (parent.path == directory.path) {
+        break;
+      }
+      directory = parent;
+    }
+    return null;
   }
 
   Future<String?> _gsettings(String key) async {

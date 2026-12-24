@@ -37,8 +37,26 @@ void main() {
     );
     final theme = adwaitaTheme(appearance);
     expect(theme.colorScheme.primary, const Color(0xFFE62D42));
-    expect(theme.scaffoldBackgroundColor, AdwaitaColors.darkWindow);
-    expect(theme.colorScheme.onSurface, AdwaitaColors.darkText);
+    expect(theme.scaffoldBackgroundColor, const Color(0xFF222226));
+    expect(theme.colorScheme.onSurface, const Color(0xFFFFFFFF));
+  });
+
+  test('monta a paleta com as cores lidas do GTK', () {
+    final appearance = GnomeAppearance.fromGtk({
+      'dark': true,
+      'accent': [230, 45, 66, 255],
+      'window': [34, 34, 38, 255],
+      'view': [29, 29, 32, 255],
+      'header': [46, 46, 50, 255],
+      'sidebar': [46, 46, 50, 255],
+      'card': [255, 255, 255, 20],
+      'dialog': [54, 54, 58, 255],
+      'text': [255, 255, 255, 255],
+    });
+    expect(appearance.accent, const Color(0xFFE62D42));
+    expect(appearance.palette.window, const Color(0xFF222226));
+    expect(appearance.palette.card, const Color(0x14FFFFFF));
+    expect(appearance.isDark, isTrue);
   });
 
   test('aproxima a cor do Windows da paleta do GNOME', () {

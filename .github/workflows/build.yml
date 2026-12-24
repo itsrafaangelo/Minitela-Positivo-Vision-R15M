@@ -24,10 +24,22 @@ jobs:
         run: |
           $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')
           python tool/prepare_app_assets.py
+      - name: Conferir Texture.acf
+        shell: pwsh
+        run: |
+          $acf = "assets/acf/Texture.acf"
+          if (-not (Test-Path $acf)) { throw "Texture.acf não foi compilado." }
+          $size = (Get-Item $acf).Length
+          if ($size -lt 100000) { throw "Texture.acf incompleto: $size bytes" }
+          if ($size -gt (6436 * 1024)) { throw "Texture.acf grande demais: $size bytes" }
       - uses: actions/upload-artifact@v4
         with:
           name: minitela-assets
           path: assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minitela-acf
+          path: assets/acf/Texture.acf
 
   linux:
     name: AppImage
@@ -39,6 +51,12 @@ jobs:
         with:
           name: minitela-assets
           path: .
+      - name: Conferir Texture.acf antes do build
+        run: |
+          test -f assets/acf/Texture.acf
+          size=$(stat -c%s assets/acf/Texture.acf)
+          test "$size" -ge 100000
+          test "$size" -le $((6436 * 1024))
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -66,6 +84,14 @@ jobs:
         with:
           name: minitela-assets
           path: .
+      - name: Conferir Texture.acf antes do build
+        shell: pwsh
+        run: |
+          $acf = "assets/acf/Texture.acf"
+          if (-not (Test-Path $acf)) { throw "Texture.acf não foi compilado antes do app." }
+          $size = (Get-Item $acf).Length
+          if ($size -lt 100000) { throw "Texture.acf incompleto: $size bytes" }
+          if ($size -gt (6436 * 1024)) { throw "Texture.acf grande demais: $size bytes" }
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

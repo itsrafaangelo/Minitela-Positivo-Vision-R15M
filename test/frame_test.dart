@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:minitela/src/format.dart';
 import 'package:minitela/src/protocol/frame.dart';
 import 'package:minitela/src/protocol/registers.dart';
 
@@ -89,6 +90,27 @@ void main() {
     ];
     expect(
         parseTextRead(Uint8List.fromList(content), regReminderContent), 'Oi');
+  });
+
+  test('texto da minitela usa UTF-8 para cedilha, til e acento', () {
+    expect(encodeScreenText('coração'),
+        [0x63, 0x6F, 0x72, 0x61, 0xC3, 0xA7, 0xC3, 0xA3, 0x6F]);
+    expect(decodeScreenText([0x70, 0xC3, 0xA3, 0x6F, 0x00, 0x00]), 'pão');
+    final content = [
+      0x30,
+      0x04,
+      0x42,
+      0x00,
+      0x04,
+      0x70,
+      0xC3,
+      0xA3,
+      0x6F,
+    ];
+    expect(
+      parseTextRead(Uint8List.fromList(content), regReminderContent),
+      'pão',
+    );
   });
 
   test('data e hora vão em BCD', () {

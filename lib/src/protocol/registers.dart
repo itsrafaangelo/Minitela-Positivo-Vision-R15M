@@ -76,6 +76,10 @@ const regNotificationTitle = 1140;
 const regNotificationBody = 1141;
 const regCpuDetail = 1140;
 const regRamDetail = 1141;
+const regCpuLabel = 1142;
+const regRamLabel = 1143;
+const regGpuLabel = 1144;
+const regRamAmount = 1145;
 const regBatteryIcon = 1150;
 
 int bcdByte(int value) => ((value ~/ 10) << 4) | (value % 10);
@@ -133,6 +137,15 @@ String usagePercentLabel(num? value) {
     return '—';
   }
   return '${value.round().clamp(0, 100)}%';
+}
+
+/// RAM usada e total no formato `1.0 / 7.8 GB`.
+String ramAmountLabel(int? usedMb, int? totalMb) {
+  if (usedMb == null || totalMb == null || totalMb <= 0) {
+    return '—';
+  }
+  String gb(int mb) => (mb / 1024).toStringAsFixed(1);
+  return '${gb(usedMb)} / ${gb(totalMb)} GB';
 }
 
 String chipTempLabel(double? celsius) {
@@ -202,6 +215,93 @@ bool climateIsNight({
   final setMin = sunset.hour * 60 + sunset.minute;
   return nowMin < riseMin || nowMin >= setMin;
 }
+
+/// Largura do nome da cidade na coluna direita da tela de Clima.
+const climateCityBoxWidth = 136;
+
+/// Avanço da Inconsolata 22 com o espaçamento negativo usado na minitela.
+const climateCityAdvance = 12;
+
+/// Quanto a temperatura e os detalhes descem quando a cidade ocupa duas linhas.
+const climateTempShift = 22;
+const climateDetailShift = 20;
+
+/// Ícone de clima termina em 100 (36+64). Divisória compacta fica 8 px abaixo.
+/// Quando a cidade quebra, a temperatura termina em 120 (84+36) e a divisória
+/// fica 8 px abaixo dela (128).
+const climateTempTop = 62;
+const climateTempHeight = 36;
+const climateIconBottom = 100;
+const climateDividerGap = 8;
+const climateDividerTop = climateIconBottom + climateDividerGap;
+
+/// Umidade 8 px abaixo da divisória. Os demais detalhes ficam 4 px um do outro.
+const climateHumidityMargin = 8;
+const climateRowGap = 4;
+const climateDetailTextHeight = 15;
+const climateSunRowHeight = 20;
+
+int climateHumidityTop(int shift) =>
+    climateDividerTop + shift + climateHumidityMargin;
+
+int climateFeelsTop(int shift) =>
+    climateHumidityTop(shift) + climateDetailTextHeight + climateRowGap;
+
+int climateMinMaxTop(int shift) =>
+    climateFeelsTop(shift) + climateDetailTextHeight + climateRowGap;
+
+int climateSunriseTop(int shift) =>
+    climateMinMaxTop(shift) + climateDetailTextHeight + climateRowGap;
+
+int climateSunsetTop(int shift) =>
+    climateSunriseTop(shift) + climateSunRowHeight + climateRowGap;
+
+/// Modo de layout da cidade: 0 cabe numa linha, 1 quebra em duas.
+const regClimateWrap = 1146;
+const regWeatherCityLine1 = 1147;
+const regWeatherCityLine2 = 1148;
+const regWeatherTempWrap = 1149;
+const regWeatherHumidityWrap = 1151;
+const regWeatherFeelsWrap = 1152;
+const regWeatherMinWrap = 1153;
+const regWeatherMaxWrap = 1154;
+const regWeatherSunriseWrap = 1155;
+const regWeatherSunsetWrap = 1156;
+
+int climateTextWidth(String text) => text.runes.length * climateCityAdvance;
+
+/// Quebra o nome da cidade em até duas linhas quando não cabe em 136 px.
+/// `Maricá` fica numa linha; `São João da Boa Vista` desce para a segunda.
+List<String> climateCityLines(String city) {
+  final text = city.trim();
+  if (text.isEmpty) {
+    return const ['—'];
+  }
+  if (climateTextWidth(text) <= climateCityBoxWidth) {
+    return [text];
+  }
+  final words = text.split(RegExp(r'\s+'));
+  final lines = <String>[''];
+  for (final word in words) {
+    final current = lines.last;
+    final next = current.isEmpty ? word : '$current $word';
+    if (climateTextWidth(next) <= climateCityBoxWidth || current.isEmpty) {
+      lines[lines.length - 1] = next;
+      continue;
+    }
+    if (lines.length == 1) {
+      lines.add(word);
+      continue;
+    }
+    lines[1] = '${lines[1]} $word';
+  }
+  return lines.where((line) => line.isNotEmpty).toList();
+}
+
+bool climateCityWraps(String city) => climateCityLines(city).length > 1;
+
+int climateLayoutShift(String city) =>
+    climateCityWraps(city) ? climateDetailShift : 0;
 
 /// Temperatura com uma casa decimal, no formato `30.5°`.
 String climateTempLabel(double celsius) => '${celsius.toStringAsFixed(1)}°';

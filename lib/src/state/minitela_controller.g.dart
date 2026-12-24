@@ -7,7 +7,7 @@ part of 'minitela_controller.dart';
 // **************************************************************************
 
 String _$minitelaControllerHash() =>
-    r'a4f477dc40315e3ca60523d9a7e3f99e1995f053';
+    r'3a88cd4c739fcd888e23e49973fbb2a186be053f';
 
 /// See also [MinitelaController].
 @ProviderFor(MinitelaController)

@@ -1,8 +1,9 @@
 import 'dart:ffi' as ffi;
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
+
+import 'serial_ports.dart';
 
 class SerialException implements Exception {
   SerialException(this.message, {this.errno});
@@ -66,7 +67,11 @@ class LinuxSerialPort {
     if (_fd != null) {
       close();
     }
-    final nativePath = path.toNativeUtf8();
+    final openPath = resolveLinuxSerialOpenPath(path);
+    if (!linuxSerialNodePresent(openPath)) {
+      throw SerialException(missingLinuxSerialNodeMessage(path), errno: 2);
+    }
+    final nativePath = openPath.toNativeUtf8();
     final fd = _open(nativePath, _oRdwr | _oNoctty | _oNonblock);
     malloc.free(nativePath);
     if (fd < 0) {
@@ -215,21 +220,7 @@ class LinuxSerialPort {
   }
 }
 
-List<String> listLinuxSerialPorts() {
-  final dev = Directory('/dev');
-  if (!dev.existsSync()) {
-    return const [];
-  }
-  final ports = <String>[];
-  for (final entity in dev.listSync()) {
-    final name = entity.uri.pathSegments.where((part) => part.isNotEmpty).last;
-    if (name.startsWith('ttyACM') || name.startsWith('ttyUSB')) {
-      ports.add(entity.path);
-    }
-  }
-  ports.sort();
-  return ports;
-}
+List<String> listLinuxSerialPorts() => listLinuxSerialPortPaths();
 
 typedef _OpenC = ffi.Int32 Function(ffi.Pointer<Utf8> path, ffi.Int32 flags);
 typedef _OpenDart = int Function(ffi.Pointer<Utf8> path, int flags);

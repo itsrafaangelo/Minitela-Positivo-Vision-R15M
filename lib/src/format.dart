@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'serial/linux_serial.dart';
 
@@ -9,6 +10,25 @@ class AppException implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// O firmware lê o texto em UTF-8, o encoding declarado no projeto AHMI.
+List<int> encodeScreenText(String text, {int maxBytes = 48}) {
+  final bytes = utf8.encode(text.replaceAll('\u0000', ''));
+  if (bytes.length <= maxBytes) {
+    return bytes;
+  }
+  var end = maxBytes;
+  while (end > 0 && (bytes[end] & 0xC0) == 0x80) {
+    end--;
+  }
+  return bytes.sublist(0, end);
+}
+
+String decodeScreenText(List<int> bytes) {
+  final end = bytes.indexOf(0);
+  final clipped = end < 0 ? bytes : bytes.sublist(0, end);
+  return utf8.decode(clipped, allowMalformed: true);
 }
 
 String explain(Object error) {
