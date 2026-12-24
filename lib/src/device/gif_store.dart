@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 
 import '../format.dart';
 import '../project_root.dart';
+import '../python.dart';
 
 const gifSlotCount = 3;
 const gifFactoryNames = <String>[
@@ -199,8 +200,7 @@ class GifStore {
     if (!await script.exists()) {
       throw AppException('O conversor de GIF não foi encontrado.');
     }
-    final result = await Process.run(
-      'python3',
+    final result = await runPython(
       [script.path, ...args],
       workingDirectory: root.path,
     );

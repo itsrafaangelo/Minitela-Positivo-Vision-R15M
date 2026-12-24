@@ -2,6 +2,7 @@ import 'dart:io';
 
 import '../format.dart';
 import '../project_root.dart';
+import '../python.dart';
 import '../serial/serial_port.dart';
 import '../serial/serial_ports.dart';
 import 'acf_flash.dart';
@@ -81,8 +82,7 @@ class ProjectGifApply implements GifApply {
           maxFrames: step.maxFrames,
         );
       }
-      final compiled = await Process.run(
-        'python3',
+      final compiled = await runPython(
         [prepare.path],
         workingDirectory: root.path,
       );

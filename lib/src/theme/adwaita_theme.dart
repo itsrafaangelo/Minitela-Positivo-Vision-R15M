@@ -77,7 +77,7 @@ ThemeData adwaitaTheme(GnomeAppearance appearance) {
       elevation: 0,
       scrolledUnderElevation: 0,
     ),
-    cardTheme: CardTheme(
+    cardTheme: CardThemeData(
       color: dark ? palette.dialog : palette.card,
       elevation: 0,
       shape: RoundedRectangleBorder(

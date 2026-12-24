@@ -36,6 +36,9 @@ void main() {
   });
 
   test('lista ttyACM do sysfs e do by-id mesmo sem nó em /dev', () async {
+    if (!Platform.isLinux) {
+      return;
+    }
     final sys = Directory('${root.path}/sys/class/tty/ttyACM0/device')
       ..createSync(recursive: true);
     File('${sys.path}/manufacturer').writeAsStringSync('CherryUSB\n');
@@ -66,7 +69,8 @@ void main() {
   });
 
   test('encontra o ttyACM real quando o kernel já o publicou', () {
-    if (!Directory('/sys/class/tty/ttyACM0').existsSync()) {
+    if (!Platform.isLinux ||
+        !Directory('/sys/class/tty/ttyACM0').existsSync()) {
       return;
     }
     final ports = listLinuxSerialPorts();
@@ -80,7 +84,8 @@ void main() {
   });
 
   test('abrir ttyACM sem nó em /dev explica o nome USB', () {
-    if (linuxSerialNodePresent('/dev/ttyACM0') ||
+    if (!Platform.isLinux ||
+        linuxSerialNodePresent('/dev/ttyACM0') ||
         !Directory('/sys/class/tty/ttyACM0').existsSync()) {
       return;
     }
@@ -98,11 +103,17 @@ void main() {
   });
 
   test('reconhece dispositivo de caractere existente', () {
+    if (!Platform.isLinux) {
+      return;
+    }
     expect(linuxSerialNodePresent('/dev/null'), isTrue);
     expect(linuxSerialNodePresent('/dev/ttyACM0-inexistente'), isFalse);
   });
 
   test('espera a porta só quando o nó serial existe', () {
+    if (!Platform.isLinux) {
+      return;
+    }
     if (linuxSerialNodePresent('/dev/ttyACM0')) {
       expect(
         newestAcmPort(const ['/dev/ttyACM0'], readyOnly: true),

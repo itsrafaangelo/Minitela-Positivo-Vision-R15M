@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:minitela/src/device/gif_store.dart';
 import 'package:minitela/src/format.dart';
+import 'package:minitela/src/python.dart';
 
 void main() {
   late Directory root;
@@ -24,7 +25,7 @@ void main() {
 
   test('comprime um GIF grande para o limite da minitela', () async {
     final source = File('${root.path}/grande.gif');
-    final generated = await Process.run('python3', [
+    final generated = await runPython([
       '-c',
       '''
 from PIL import Image

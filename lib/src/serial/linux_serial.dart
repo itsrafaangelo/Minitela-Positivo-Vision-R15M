@@ -42,6 +42,8 @@ class LinuxSerialPort {
   static const _oNoctty = 256;
   static const _oNonblock = 2048;
   static const _baud = 115200;
+  // glibc tradicional (Ubuntu) usa B115200 = 0x1002; no Fedora o valor é 115200.
+  static const _b115200 = 0x1002;
   static const _tcsanow = 0;
   static const _tcioflush = 2;
   static const _eagain = 11;
@@ -84,8 +86,7 @@ class LinuxSerialPort {
         _close(fd);
         throw _error('Não foi possível ler a configuração de $path');
       }
-      if (_cfsetispeed(termios, _baud) != 0 ||
-          _cfsetospeed(termios, _baud) != 0) {
+      if (!_applyBaud(termios)) {
         _close(fd);
         throw _error('Não foi possível definir 115200 bps em $path');
       }
@@ -177,6 +178,15 @@ class LinuxSerialPort {
       throw SerialException('A porta serial não está aberta.');
     }
     return fd;
+  }
+
+  bool _applyBaud(ffi.Pointer<ffi.Uint8> termios) {
+    if (_cfsetispeed(termios, _baud) == 0 &&
+        _cfsetospeed(termios, _baud) == 0) {
+      return true;
+    }
+    return _cfsetispeed(termios, _b115200) == 0 &&
+        _cfsetospeed(termios, _b115200) == 0;
   }
 
   void _makeRaw(ffi.Pointer<ffi.Uint8> termios) {

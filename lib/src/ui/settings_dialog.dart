@@ -14,16 +14,19 @@ class AutostartSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return SwitchListTile(
-      key: const Key('autostart-switch'),
-      contentPadding: EdgeInsets.zero,
-      title: const Text('Iniciar com o sistema'),
-      subtitle: Text(
-        'Abre a Minitela automaticamente ao entrar na sessão.',
-        style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+    return Material(
+      type: MaterialType.transparency,
+      child: SwitchListTile(
+        key: const Key('autostart-switch'),
+        contentPadding: EdgeInsets.zero,
+        title: const Text('Iniciar com o sistema'),
+        subtitle: Text(
+          'Abre a Minitela automaticamente ao entrar na sessão.',
+          style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+        ),
+        value: value,
+        onChanged: onChanged,
       ),
-      value: value,
-      onChanged: onChanged,
     );
   }
 }

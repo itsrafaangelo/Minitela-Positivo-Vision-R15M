@@ -358,6 +358,7 @@ String? _readTrim(String path) {
 }
 
 String _nodeName(String path) {
-  final parts = path.split('/').where((part) => part.isNotEmpty);
+  final normalized = path.replaceAll('\\', '/');
+  final parts = normalized.split('/').where((part) => part.isNotEmpty);
   return parts.isEmpty ? path : parts.last;
 }
