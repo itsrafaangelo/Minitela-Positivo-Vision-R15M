@@ -24,7 +24,7 @@ void main() {
 
   tearDown(() async {
     if (bundled.existsSync()) {
-      await Process.run('chmod', ['-R', 'u+w', bundled.path]);
+      await setDirectoryWritable(bundled, true);
       await bundled.delete(recursive: true);
     }
     final runtime = Directory('${dataDir.path}/runtime');
@@ -39,7 +39,7 @@ void main() {
   });
 
   test('copia o pacote somente leitura para uma pasta gravável', () async {
-    await Process.run('chmod', ['-R', 'a-w', bundled.path]);
+    await setDirectoryWritable(bundled, false);
     expect(isWritableDirectory(bundled), isFalse);
 
     final runtime = ensureWritableRuntime(bundled);
@@ -82,4 +82,24 @@ void main() {
     final updated = ensureWritableRuntime(bundled);
     expect(File('${updated.path}/python/bin/python3').existsSync(), isTrue);
   });
+}
+
+Future<void> setDirectoryWritable(Directory directory, bool writable) async {
+  if (Platform.isWindows) {
+    final user = Platform.environment['USERNAME'] ?? 'Everyone';
+    if (writable) {
+      await Process.run('icacls', [directory.path, '/remove:d', user, '/T']);
+      await Process.run(
+        'icacls',
+        [directory.path, '/grant', '$user:(OI)(CI)F', '/T'],
+      );
+    } else {
+      await Process.run(
+        'icacls',
+        [directory.path, '/deny', '$user:(OI)(CI)(W,D,DC)', '/T'],
+      );
+    }
+    return;
+  }
+  await Process.run('chmod', ['-R', writable ? 'u+w' : 'a-w', directory.path]);
 }
