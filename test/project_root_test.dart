@@ -96,7 +96,12 @@ Future<void> setDirectoryWritable(Directory directory, bool writable) async {
     } else {
       await Process.run(
         'icacls',
-        [directory.path, '/deny', '$user:(OI)(CI)(W,D,DC)', '/T'],
+        [
+          directory.path,
+          '/deny',
+          '$user:(OI)(CI)(WD,AD,WEA,WA,DC)',
+          '/T',
+        ],
       );
     }
     return;

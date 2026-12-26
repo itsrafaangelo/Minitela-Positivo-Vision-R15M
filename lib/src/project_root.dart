@@ -87,10 +87,8 @@ Directory ensureWritableRuntime(Directory bundled) {
   final runtime = Directory('${defaultDataDir().path}/runtime');
   final stampFile = File('${runtime.path}/runtime.stamp');
   final bundledStamp = File('${bundled.path}/runtime.stamp');
-  final wanted = bundledStamp.existsSync()
-      ? bundledStamp.readAsStringSync()
-      : bundled.path;
-  final current = stampFile.existsSync() ? stampFile.readAsStringSync() : '';
+  final wanted = _readStamp(bundledStamp) ?? bundled.path;
+  final current = _readStamp(stampFile) ?? '';
   final bundledPython =
       File('${bundled.path}/python/bin/python3').existsSync() ||
           File('${bundled.path}/python/python.exe').existsSync();
@@ -141,6 +139,17 @@ void _copyAssets(Directory source, Directory dest) {
     } else if (entity is File) {
       entity.copySync(target);
     }
+  }
+}
+
+String? _readStamp(File file) {
+  try {
+    if (!file.existsSync()) {
+      return null;
+    }
+    return file.readAsStringSync();
+  } catch (_) {
+    return null;
   }
 }
 
