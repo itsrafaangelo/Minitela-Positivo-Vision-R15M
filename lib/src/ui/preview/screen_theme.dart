@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Identidade visual da minitela: papel quente, tinta e cobre.
 class ScreenTheme {

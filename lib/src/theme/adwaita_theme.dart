@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'gnome_appearance.dart';
 
@@ -89,7 +89,7 @@ ThemeData adwaitaTheme(GnomeAppearance appearance) {
       style: FilledButton.styleFrom(
         backgroundColor: accent,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: accent.withOpacity(0.38),
+        disabledBackgroundColor: accent.withValues(alpha: 0.38),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
       ),
     ),
@@ -110,7 +110,7 @@ ThemeData adwaitaTheme(GnomeAppearance appearance) {
       activeTrackColor: accent,
       thumbColor: accent,
       inactiveTrackColor: outline,
-      overlayColor: accent.withOpacity(0.16),
+      overlayColor: accent.withValues(alpha: 0.16),
       valueIndicatorColor: accent,
       valueIndicatorTextStyle: const TextStyle(color: Colors.white),
     ),
@@ -163,6 +163,12 @@ ThemeData adwaitaTheme(GnomeAppearance appearance) {
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: palette.dialog,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: palette.dialog,
+      surfaceTintColor: Colors.transparent,
+      elevation: 8,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
   );
 }

@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../config/app_version.dart';
+import '../update/app_update.dart';
 
 /// Interruptor da inicialização automática com o sistema.
 class AutostartSwitch extends StatelessWidget {
@@ -108,6 +111,8 @@ Future<void> showOpenWeatherSettings({
   required Future<void> Function(String apiKey) onSave,
   required bool autostartEnabled,
   required Future<void> Function(bool enabled) onAutostartChanged,
+  AppRelease? update,
+  Future<void> Function(AppRelease release)? onUpdate,
 }) {
   return showDialog<void>(
     context: context,
@@ -117,6 +122,8 @@ Future<void> showOpenWeatherSettings({
         onSave: onSave,
         autostartEnabled: autostartEnabled,
         onAutostartChanged: onAutostartChanged,
+        update: update,
+        onUpdate: onUpdate,
       );
     },
   );
@@ -128,12 +135,16 @@ class _OpenWeatherSettingsDialog extends StatefulWidget {
     required this.onSave,
     required this.autostartEnabled,
     required this.onAutostartChanged,
+    this.update,
+    this.onUpdate,
   });
 
   final String currentKey;
   final Future<void> Function(String apiKey) onSave;
   final bool autostartEnabled;
   final Future<void> Function(bool enabled) onAutostartChanged;
+  final AppRelease? update;
+  final Future<void> Function(AppRelease release)? onUpdate;
 
   @override
   State<_OpenWeatherSettingsDialog> createState() =>
@@ -148,6 +159,8 @@ class _OpenWeatherSettingsDialogState
   String? _autostartError;
   bool _saving = false;
   bool _savingAutostart = false;
+  bool _updating = false;
+  String? _updateError;
 
   @override
   void initState() {
@@ -204,6 +217,9 @@ class _OpenWeatherSettingsDialogState
     final colors = Theme.of(context).colorScheme;
     return AlertDialog(
       key: const Key('settings-dialog'),
+      backgroundColor:
+          Theme.of(context).dialogTheme.backgroundColor ?? colors.surface,
+      surfaceTintColor: Colors.transparent,
       title: const Text('Configuração'),
       content: SizedBox(
         width: 420,
@@ -228,9 +244,61 @@ class _OpenWeatherSettingsDialogState
               error: _error,
               onSave: _saving ? () {} : _save,
             ),
+            const SizedBox(height: 20),
+            Text(
+              'Versão instalada $appVersion',
+              key: const Key('app-version'),
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+            ),
+            if (widget.update != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                'A versão ${widget.update!.version} está disponível no GitHub.',
+                style: TextStyle(color: colors.onSurface, fontSize: 13),
+              ),
+              if (_updateError != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _updateError!,
+                  style: TextStyle(color: colors.error, fontSize: 12),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                  key: const Key('app-update'),
+                  onPressed: _updating ? null : _installUpdate,
+                  child: Text(_updating ? 'Baixando…' : 'Atualizar'),
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _installUpdate() async {
+    final update = widget.update;
+    final onUpdate = widget.onUpdate;
+    if (update == null || onUpdate == null) {
+      return;
+    }
+    setState(() {
+      _updating = true;
+      _updateError = null;
+    });
+    try {
+      await onUpdate(update);
+    } catch (caught) {
+      if (mounted) {
+        setState(() => _updateError = caught.toString());
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _updating = false);
+      }
+    }
   }
 }

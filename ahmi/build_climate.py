@@ -260,13 +260,22 @@ def ensure_tag(tags: list[dict], template: dict, *, name: str, register: int) ->
     tags.append(tag)
 
 
-def ensure_number_tag(tags: list[dict], template: dict, *, name: str, register: int) -> None:
+def ensure_number_tag(
+    tags: list[dict],
+    template: dict,
+    *,
+    name: str,
+    register: int,
+    init: int = 0,
+    store: bool = False,
+) -> None:
     for tag in tags:
         if tag.get("indexOfRegister") == register:
             tag["name"] = name
             tag["showName"] = {"zh": name, "en": name}
             tag["valueType"] = 0
-            tag["initValue"] = 0
+            tag["initValue"] = init
+            tag["store"] = store
             tag["register"] = True
             return
     tag = copy.deepcopy(template)
@@ -274,7 +283,8 @@ def ensure_number_tag(tags: list[dict], template: dict, *, name: str, register: 
     tag["showName"] = {"zh": name, "en": name}
     tag["indexOfRegister"] = register
     tag["valueType"] = 0
-    tag["initValue"] = 0
+    tag["initValue"] = init
+    tag["store"] = store
     tag["register"] = True
     tag["type"] = "custom"
     tags.append(tag)

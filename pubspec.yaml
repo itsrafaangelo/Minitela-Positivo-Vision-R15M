@@ -1,7 +1,7 @@
 name: minitela
 description: Controle da tela auxiliar Minitela no Fedora.
 publish_to: "none"
-version: 1.0.0+1
+version: 1.3.0+9
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -16,10 +16,12 @@ dependencies:
   riverpod_annotation: 2.3.5
   sizer: 3.1.3
   window_manager: 0.4.3
+  tray_manager: 0.5.3
   skeletonizer: ^2.1.0
   dio: ^5.11.1
   file_picker: ^8.3.2
   crypto: ^3.0.8
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:
@@ -39,3 +41,4 @@ flutter:
     - assets/icons/png/sistema/
     - assets/acf/
     - assets/gifs/
+    - assets/tray/minitela.png

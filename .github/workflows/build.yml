@@ -39,7 +39,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: minitela-acf
-          path: assets/acf/Texture.acf
+          path: |
+            assets/acf/Texture.acf
+            assets/acf/firmware.version
 
   linux:
     name: AppImage
@@ -47,6 +49,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           name: minitela-assets
@@ -68,16 +72,26 @@ jobs:
       - name: Dependências Linux
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev python3-pil
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev python3-pil zsync
+      - name: Versionar o app e conferir segredos
+        run: |
+          python3 tool/check_secrets.py
+          python3 tool/sync_version.py
       - run: flutter pub get
       - run: flutter test
       - run: flutter build linux --release
       - name: Gerar AppImage
         run: bash packaging/linux/build_appimage.sh
+      - name: Conferir informações de atualização do AppImage
+        run: |
+          test -f dist/Minitela-x86_64.AppImage.zsync
+          readelf --string-dump=.upd_info dist/Minitela-x86_64.AppImage | grep -F 'gh-releases-zsync|itsrafaangelo|Minitela-Positivo-Vision-R15M|latest|Minitela-x86_64.AppImage.zsync'
       - uses: actions/upload-artifact@v4
         with:
           name: minitela-appimage
-          path: dist/Minitela-x86_64.AppImage
+          path: |
+            dist/Minitela-x86_64.AppImage
+            dist/Minitela-x86_64.AppImage.zsync
 
   windows:
     name: Instalador Windows
@@ -85,6 +99,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           name: minitela-assets
@@ -110,6 +126,10 @@ jobs:
           python-version: "3.12"
       - name: Instalar Pillow
         run: python -m pip install pillow
+      - name: Versionar o app e conferir segredos
+        run: |
+          python tool/check_secrets.py
+          python tool/sync_version.py
       - run: flutter pub get
       - run: flutter test
       - run: flutter build windows --release
@@ -151,8 +171,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          python3 tool/sync_version.py
           version=$(awk '/^version:/{print $2; exit}' pubspec.yaml | cut -d+ -f1)
-          tag="v${version}+${GITHUB_RUN_NUMBER}"
+          tag="v${version}"
           prev=$(gh release list --limit 1 --json tagName --jq '.[0].tagName // empty')
           {
             echo "## Commits"
@@ -165,10 +186,12 @@ jobs:
             echo
           } > release-notes.md
           test -f dist/Minitela-x86_64.AppImage
+          test -f dist/Minitela-x86_64.AppImage.zsync
           test -f dist/Minitela-Setup.exe
           test -f dist/Texture.acf
           gh release create "$tag" \
             dist/Minitela-x86_64.AppImage \
+            dist/Minitela-x86_64.AppImage.zsync \
             dist/Minitela-Setup.exe \
             dist/Texture.acf \
             --title "Minitela ${version}" \

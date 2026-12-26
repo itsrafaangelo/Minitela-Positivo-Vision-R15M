@@ -6,9 +6,16 @@ BUNDLE="$ROOT/build/linux/x64/release/bundle"
 DIST="$ROOT/dist"
 APPDIR="$DIST/Minitela.AppDir"
 ICON="$ROOT/packaging/linux/minitela.png"
+APPIMAGE="$DIST/Minitela-x86_64.AppImage"
+UPDATE_INFO="gh-releases-zsync|itsrafaangelo|Minitela-Positivo-Vision-R15M|latest|Minitela-x86_64.AppImage.zsync"
 
 if [[ ! -x "$BUNDLE/minitela" ]]; then
   echo "Compile o app Linux antes: flutter build linux --release" >&2
+  exit 1
+fi
+
+if ! command -v zsyncmake >/dev/null; then
+  echo "Instale o zsync para gravar as informações de atualização do AppImage." >&2
   exit 1
 fi
 
@@ -38,5 +45,20 @@ if [[ ! -x "$TOOL" ]]; then
 fi
 
 mkdir -p "$DIST"
-ARCH=x86_64 "$TOOL" "$APPDIR" "$DIST/Minitela-x86_64.AppImage"
-echo "gerado $DIST/Minitela-x86_64.AppImage"
+rm -f "$APPIMAGE" "$APPIMAGE.zsync" "$ROOT/Minitela-x86_64.AppImage.zsync"
+ARCH=x86_64 "$TOOL" -u "$UPDATE_INFO" "$APPDIR" "$APPIMAGE"
+
+# O zsyncmake grava o .zsync no diretório atual, com o nome do AppImage.
+if [[ -f "$ROOT/Minitela-x86_64.AppImage.zsync" && ! -f "$APPIMAGE.zsync" ]]; then
+  mv "$ROOT/Minitela-x86_64.AppImage.zsync" "$APPIMAGE.zsync"
+fi
+if [[ ! -f "$APPIMAGE.zsync" ]]; then
+  zsyncmake -u "Minitela-x86_64.AppImage" -o "$APPIMAGE.zsync" "$APPIMAGE"
+fi
+if [[ ! -f "$APPIMAGE.zsync" ]]; then
+  echo "Não foi possível gerar $APPIMAGE.zsync" >&2
+  exit 1
+fi
+
+echo "gerado $APPIMAGE"
+echo "atualização: $UPDATE_INFO"

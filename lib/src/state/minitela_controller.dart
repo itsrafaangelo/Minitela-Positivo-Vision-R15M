@@ -541,6 +541,7 @@ class MinitelaController extends _$MinitelaController {
       state = state.copyWith(flashProgress: 0);
       _log('Compilando e gravando os GIFs na minitela…');
       try {
+        await ref.read(gifApplyProvider).bumpFirmwareVersion();
         final data = await ref.read(gifApplyProvider).compile(
           onProgress: (percent) {
             if (!_closed) {
@@ -667,15 +668,24 @@ class MinitelaController extends _$MinitelaController {
     if (port == null) {
       return;
     }
+    final localVersion = await apply.firmwareVersion();
+    int? deviceVersion;
+    try {
+      deviceVersion = await _link.readNumber(regFirmwareVersion);
+    } catch (_) {
+      deviceVersion = null;
+    }
+    if (deviceVersion == localVersion) {
+      _log('Firmware da minitela na versão $localVersion.');
+      return;
+    }
     await _link.close();
     state = state.copyWith(connectedPort: null);
     try {
-      final current = await apply.matchesDevice(port: port, data: data);
-      if (current) {
-        await _reopenPort(port);
-        return;
-      }
-      _log('A flash da minitela está diferente do ACF local. Gravando…');
+      _log(
+        'Firmware da minitela (${deviceVersion ?? 'sem versão'}) '
+        'diferente da versão $localVersion. Gravando…',
+      );
       state = state.copyWith(flashProgress: 0);
       await _writeFlash(data, alreadyClosed: true, fromPort: port);
       state = state.copyWith(flashProgress: null);
@@ -720,6 +730,8 @@ class MinitelaController extends _$MinitelaController {
       ...{...state.ports, nextPort},
     ]);
     await _reopenPort(nextPort);
+    final version = await ref.read(gifApplyProvider).firmwareVersion();
+    await _link.writeNumbers([RegisterValue(regFirmwareVersion, version)]);
     _flashSynced = true;
   }
 

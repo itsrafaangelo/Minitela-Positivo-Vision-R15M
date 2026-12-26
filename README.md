@@ -5,12 +5,19 @@ Controle da tela auxiliar Minitela. O esquema de ícones atual fica em `assets/i
 A cada push, a action em `.github/workflows/build.yml` rasteriza os SVGs, compila o `Texture.acf` com o toolchain em `ahmi/toolchain` e gera:
 
 - `Minitela-x86_64.AppImage`
+- `Minitela-x86_64.AppImage.zsync`
 - `Minitela-Setup.exe`
 - o artefato `minitela-acf` com o `Texture.acf`
 
-Quando o build da `main` termina, a action publica uma release no GitHub com esses três arquivos. O texto da release lista os commits que entraram nela.
+Quando o build da `main` termina, a action publica uma release no GitHub com esses arquivos. O texto da release lista os commits que entraram nela.
 
-O `Texture.acf` fica em `assets/acf/` só na máquina local e não entra no git. No computador, o app copia esse arquivo para `~/.local/share/minitela/flash/` (ou `%APPDATA%\minitela\flash` no Windows) e grava a flash da minitela.
+O `Texture.acf` fica em `assets/acf/` só na máquina local e não entra no git. No computador, o app copia esse arquivo para `~/.local/share/minitela/flash/` (ou `%APPDATA%\minitela\flash` no Windows). A minitela guarda a versão desse firmware no registrador 1157. O app pergunta essa versão ao conectar e só regrava quando ela for diferente da versão local. Quando os GIFs recompilam o ACF, a versão local sobe e a nova fica gravada na tela.
+
+A versão do app em `pubspec.yaml` sai dos commits: `python3 tool/sync_version.py`. `feat` sobe o número menor, os demais commits sobem a correção. Se a release mais recente do GitHub for maior que a versão instalada, a configuração mostra a opção de atualizar.
+
+O AppImage leva as informações de atualização do GitHub. O Gear Lever lê esses dados e pode atualizar o arquivo sozinho. A release publica também o `Minitela-x86_64.AppImage.zsync`. No Windows, o instalador aponta a página de atualizações para a release mais recente e substitui a instalação anterior.
+
+A chave da API OpenWeather fica só no computador, em `~/.config/minitela/settings.json` ou no `.env` local. Esses arquivos não entram no git.
 
 Na primeira inicialização o app sugere abrir junto com o sistema. Depois, isso fica na configuração: no Linux grava `~/.config/autostart/minitela.desktop`; no Windows, a chave `Run` do usuário.
 

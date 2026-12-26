@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -8,6 +8,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../config/autostart.dart';
 import '../config/settings_store.dart';
+import '../update/app_update.dart';
 import '../protocol/registers.dart';
 import '../serial/serial_ports.dart';
 import '../state/minitela_controller.dart';
@@ -45,6 +46,9 @@ class MinitelaApp extends ConsumerWidget {
 
 final autostartProvider = Provider<Autostart>((ref) => Autostart());
 
+final appUpdateClientProvider =
+    Provider<AppUpdateClient>((ref) => AppUpdateClient());
+
 void unawaitedWindowBackground(GnomeAppearance appearance) {
   if (Platform.environment.containsKey('FLUTTER_TEST')) {
     return;
@@ -69,6 +73,8 @@ class HomePage extends HookConsumerWidget {
     final apiKeyField = useTextEditingController();
     final apiPromptError = useState<String?>(null);
     final autostartPromptError = useState<String?>(null);
+    final availableUpdate = useState<AppRelease?>(null);
+    final updateClient = ref.read(appUpdateClientProvider);
 
     useEffect(() {
       unawaitedWindowBackground(appearance);
@@ -91,6 +97,9 @@ class HomePage extends HookConsumerWidget {
         } else if (!loaded.hasApiKey && !loaded.apiPromptSeen) {
           apiPrompt.value = true;
         }
+      });
+      updateClient.availableUpdate().then((release) {
+        availableUpdate.value = release;
       });
       return null;
     }, const []);
@@ -141,6 +150,7 @@ class HomePage extends HookConsumerWidget {
                   child: _Sidebar(
                     view: view,
                     controller: controller,
+                    updateAvailable: availableUpdate.value != null,
                     onOpenSettings: () async {
                       final current = settings.value ?? await store.load();
                       if (!context.mounted) {
@@ -157,6 +167,11 @@ class HomePage extends HookConsumerWidget {
                             saveApiKey(apiKey, markPromptSeen: true),
                         autostartEnabled: autostartEnabled,
                         onAutostartChanged: autostart.setEnabled,
+                        update: availableUpdate.value,
+                        onUpdate: (release) async {
+                          final file = await updateClient.download(release);
+                          await updateClient.open(file);
+                        },
                       );
                     },
                   ),
@@ -221,11 +236,13 @@ class _Sidebar extends StatelessWidget {
     required this.view,
     required this.controller,
     required this.onOpenSettings,
+    this.updateAvailable = false,
   });
 
   final MinitelaView view;
   final MinitelaController controller;
   final VoidCallback onOpenSettings;
+  final bool updateAvailable;
 
   @override
   Widget build(BuildContext context) {
@@ -246,10 +263,10 @@ class _Sidebar extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: colors.primary.withOpacity(0.14),
+                        color: colors.primary.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(10),
-                        border:
-                            Border.all(color: colors.primary.withOpacity(0.45)),
+                        border: Border.all(
+                            color: colors.primary.withValues(alpha: 0.45)),
                       ),
                       child: Icon(Icons.monitor, color: colors.primary),
                     ),
@@ -278,9 +295,14 @@ class _Sidebar extends StatelessWidget {
                     ),
                     IconButton(
                       key: const Key('open-settings'),
-                      tooltip: 'Configuração',
+                      tooltip: updateAvailable
+                          ? 'Configuração · atualização disponível'
+                          : 'Configuração',
                       onPressed: onOpenSettings,
-                      icon: const Icon(Icons.settings_outlined),
+                      icon: Badge(
+                        isLabelVisible: updateAvailable,
+                        child: const Icon(Icons.settings_outlined),
+                      ),
                     ),
                   ],
                 ),
@@ -317,7 +339,8 @@ class _Sidebar extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: view.ports.contains(view.selectedPort)
+                  key: ValueKey(view.selectedPort),
+                  initialValue: view.ports.contains(view.selectedPort)
                       ? view.selectedPort
                       : null,
                   isExpanded: true,
@@ -1109,9 +1132,9 @@ Widget _banner(BuildContext context, Color color, String message) {
   return Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: color.withOpacity(0.14),
+      color: color.withValues(alpha: 0.14),
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: color.withOpacity(0.45)),
+      border: Border.all(color: color.withValues(alpha: 0.45)),
     ),
     child: Text(
       message,
@@ -1124,9 +1147,9 @@ Widget _statusPill(String label, Color color) {
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
-      color: color.withOpacity(0.14),
+      color: color.withValues(alpha: 0.14),
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: color.withOpacity(0.5)),
+      border: Border.all(color: color.withValues(alpha: 0.5)),
     ),
     child: Text(label,
         style: TextStyle(color: color, fontWeight: FontWeight.w600)),

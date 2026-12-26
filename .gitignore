@@ -24,6 +24,10 @@ app.*.map.json
 linux/flutter/ephemeral
 windows/flutter/ephemeral
 .env
+.env.*
+!.env.example
+settings.json
+**/settings.json
 ahmi/wineprefix-proton/
 ahmi/extract-appimage/
 ahmi/extract-deb/

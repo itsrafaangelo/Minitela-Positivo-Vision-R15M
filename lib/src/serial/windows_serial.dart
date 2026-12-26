@@ -9,16 +9,21 @@ import 'linux_serial.dart';
 class WindowsSerialPort {
   WindowsSerialPort() {
     final kernel = ffi.DynamicLibrary.open('kernel32.dll');
-    _createFile = kernel.lookupFunction<_CreateFileC, _CreateFileDart>('CreateFileW');
+    _createFile =
+        kernel.lookupFunction<_CreateFileC, _CreateFileDart>('CreateFileW');
     _closeHandle = kernel.lookupFunction<_HandleC, _HandleDart>('CloseHandle');
     _readFile = kernel.lookupFunction<_ReadFileC, _ReadFileDart>('ReadFile');
-    _writeFile = kernel.lookupFunction<_WriteFileC, _WriteFileDart>('WriteFile');
-    _getCommState = kernel.lookupFunction<_CommStateC, _CommStateDart>('GetCommState');
-    _setCommState = kernel.lookupFunction<_CommStateC, _CommStateDart>('SetCommState');
+    _writeFile =
+        kernel.lookupFunction<_WriteFileC, _WriteFileDart>('WriteFile');
+    _getCommState =
+        kernel.lookupFunction<_CommStateC, _CommStateDart>('GetCommState');
+    _setCommState =
+        kernel.lookupFunction<_CommStateC, _CommStateDart>('SetCommState');
     _setCommTimeouts =
         kernel.lookupFunction<_TimeoutsC, _TimeoutsDart>('SetCommTimeouts');
     _purgeComm = kernel.lookupFunction<_PurgeC, _PurgeDart>('PurgeComm');
-    _getLastError = kernel.lookupFunction<_LastErrorC, _LastErrorDart>('GetLastError');
+    _getLastError =
+        kernel.lookupFunction<_LastErrorC, _LastErrorDart>('GetLastError');
   }
 
   static const _genericRead = 0x80000000;
@@ -167,13 +172,15 @@ class WindowsSerialPort {
   SerialException _error(String prefix) {
     final code = _getLastError();
     if (code == 5) {
-      return SerialException('Sem permissão para abrir a porta serial.', errno: code);
+      return SerialException('Sem permissão para abrir a porta serial.',
+          errno: code);
     }
     if (code == 2) {
       return SerialException('A porta serial não existe mais.', errno: code);
     }
     if (code == 32) {
-      return SerialException('A porta está em uso por outro programa.', errno: code);
+      return SerialException('A porta está em uso por outro programa.',
+          errno: code);
     }
     return SerialException('$prefix (erro $code).', errno: code);
   }
@@ -187,8 +194,10 @@ List<String> listWindowsSerialPorts() {
     final kernel = ffi.DynamicLibrary.open('kernel32.dll');
     final createFile =
         kernel.lookupFunction<_CreateFileC, _CreateFileDart>('CreateFileW');
-    final closeHandle = kernel.lookupFunction<_HandleC, _HandleDart>('CloseHandle');
-    final handle = createFile(device, 0x80000000 | 0x40000000, 0, ffi.nullptr, 3, 0, 0);
+    final closeHandle =
+        kernel.lookupFunction<_HandleC, _HandleDart>('CloseHandle');
+    final handle =
+        createFile(device, 0x80000000 | 0x40000000, 0, ffi.nullptr, 3, 0, 0);
     malloc.free(device);
     if (handle != -1 && handle != 0) {
       closeHandle(handle);
@@ -292,7 +301,8 @@ typedef _WriteFileDart = int Function(
   ffi.Pointer<ffi.Uint32> written,
   ffi.Pointer<ffi.Void> overlapped,
 );
-typedef _CommStateC = ffi.Int32 Function(ffi.IntPtr handle, ffi.Pointer<_Dcb> dcb);
+typedef _CommStateC = ffi.Int32 Function(
+    ffi.IntPtr handle, ffi.Pointer<_Dcb> dcb);
 typedef _CommStateDart = int Function(int handle, ffi.Pointer<_Dcb> dcb);
 typedef _TimeoutsC = ffi.Int32 Function(
   ffi.IntPtr handle,

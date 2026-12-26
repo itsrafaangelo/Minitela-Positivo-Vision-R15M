@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +15,7 @@ import 'package:minitela/src/metrics/host_power.dart';
 import 'package:minitela/src/metrics/system_metrics.dart';
 import 'package:minitela/src/protocol/frame.dart';
 import 'package:minitela/src/protocol/registers.dart';
+import 'package:minitela/src/update/app_update.dart';
 import 'package:minitela/src/serial/serial_ports.dart';
 import 'package:minitela/src/state/minitela_controller.dart';
 import 'package:minitela/src/theme/gnome_appearance.dart';
@@ -63,6 +64,7 @@ void main() {
     SettingsStore? settings,
     Autostart? launch,
     HostPowerMonitor? power,
+    AppUpdateClient? update,
   }) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
@@ -83,6 +85,8 @@ void main() {
           settingsStoreProvider.overrideWithValue(settings ?? settingsStore),
           autostartProvider.overrideWithValue(launch ?? autostart),
           hostPowerProvider.overrideWithValue(power ?? hostPower),
+          appUpdateClientProvider
+              .overrideWithValue(update ?? _FakeUpdateClient()),
         ],
         child: const MinitelaApp(),
       ),
@@ -406,6 +410,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 20));
 
     expect(find.byKey(const Key('settings-dialog')), findsOneWidget);
+    final dialog = tester.widget<AlertDialog>(
+      find.byKey(const Key('settings-dialog')),
+    );
+    expect(dialog.backgroundColor, isNotNull);
+    expect(dialog.backgroundColor!.a, 1.0);
     expect(find.byKey(const Key('autostart-switch')), findsOneWidget);
     await tester.tap(find.byKey(const Key('autostart-switch')));
     await tester.pump();
@@ -421,6 +430,31 @@ void main() {
 
     expect(find.byKey(const Key('settings-dialog')), findsNothing);
     expect(settingsStore.settings.apiKey, 'chave-atualizada');
+  });
+
+  testWidgets('mostra a opção de update quando a release do GitHub é mais nova',
+      (tester) async {
+    await pumpApp(
+      tester,
+      link: _FakeLink(),
+      update: _FakeUpdateClient(
+        const AppRelease(
+          version: '9.9.9',
+          tag: 'v9.9.9',
+          pageUrl:
+              'https://github.com/itsrafaangelo/Minitela-Positivo-Vision-R15M/releases/tag/v9.9.9',
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('open-settings')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+
+    expect(find.byKey(const Key('app-update')), findsOneWidget);
+    expect(
+        find.text('A versão 9.9.9 está disponível no GitHub.'), findsOneWidget);
   });
 
   testWidgets('envia cidade, temperatura e ícone para a tela de Clima',
@@ -681,10 +715,21 @@ void main() {
     expect(gifs.onSelected, isNull);
   });
 
+  testWidgets('não regrava o firmware quando a versão da minitela é a mesma',
+      (tester) async {
+    final apply = _FakeGifApply();
+    final link = _FakeLink();
+    await pumpApp(tester, link: link, apply: apply);
+
+    expect(apply.flashes, 0);
+    expect(find.text('Conectada'), findsOneWidget);
+    expect(link.numbers[regFirmwareVersion], 1);
+  });
+
   testWidgets('grava a flash quando o ACF da minitela está diferente',
       (tester) async {
-    final apply = _FakeGifApply()..current = false;
-    final link = _FakeLink();
+    final apply = _FakeGifApply()..version = 2;
+    final link = _FakeLink()..numbers[regFirmwareVersion] = 1;
     await pumpApp(tester, link: link, apply: apply);
     await tester.pump(const Duration(seconds: 4));
     await tester.pump(const Duration(milliseconds: 80));
@@ -698,7 +743,7 @@ void main() {
   testWidgets('mostra modal e bloqueia as páginas durante a gravação',
       (tester) async {
     final apply = _FakeGifApply()
-      ..current = false
+      ..version = 2
       ..holdFlash = true;
     final link = _FakeLink();
     await pumpApp(tester, link: link, apply: apply);
@@ -794,6 +839,10 @@ class _FixedAppearance implements GnomeAppearanceSource {
 }
 
 class _FakeLink implements ScreenLink {
+  _FakeLink() {
+    numbers[regFirmwareVersion] = 1;
+  }
+
   bool opened = false;
   String? port;
   int brightness = -1;
@@ -916,6 +965,7 @@ class _FakeGifStore extends GifStore {
 class _FakeGifApply implements GifApply {
   int calls = 0;
   int flashes = 0;
+  int version = 1;
   bool current = true;
   bool holdFlash = false;
   Completer<void>? _flashHold;
@@ -926,6 +976,15 @@ class _FakeGifApply implements GifApply {
 
   @override
   Future<List<int>> load() async => const [1, 2, 3];
+
+  @override
+  Future<int> firmwareVersion() async => version;
+
+  @override
+  Future<int> bumpFirmwareVersion() async {
+    version += 1;
+    return version;
+  }
 
   @override
   Future<bool> matchesDevice({
@@ -991,6 +1050,15 @@ class _MemorySettingsStore extends SettingsStore {
   Future<void> save(AppSettings next) async {
     settings = next;
   }
+}
+
+class _FakeUpdateClient extends AppUpdateClient {
+  _FakeUpdateClient([this.release]);
+
+  final AppRelease? release;
+
+  @override
+  Future<AppRelease?> availableUpdate() async => release;
 }
 
 class _FakeWeather extends WeatherClient {

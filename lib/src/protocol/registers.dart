@@ -256,6 +256,10 @@ int climateSunriseTop(int shift) =>
 int climateSunsetTop(int shift) =>
     climateSunriseTop(shift) + climateSunRowHeight + climateRowGap;
 
+/// Versão do Texture.acf gravado na minitela. A tela devolve este valor
+/// quando o app pergunta a versão do firmware do projeto.
+const regFirmwareVersion = 1157;
+
 /// Modo de layout da cidade: 0 cabe numa linha, 1 quebra em duas.
 const regClimateWrap = 1146;
 const regWeatherCityLine1 = 1147;

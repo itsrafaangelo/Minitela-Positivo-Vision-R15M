@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Reserva quando o GNOME não entrega a paleta ao vivo.
@@ -92,7 +92,7 @@ class GnomePalette {
       card: read('card', base.card),
       dialog: read('dialog', base.dialog),
       text: text,
-      muted: text.withOpacity(0.7),
+      muted: text.withValues(alpha: 0.7),
     );
   }
 
@@ -254,10 +254,12 @@ String nearestGnomeAccent(Color color) {
   return best;
 }
 
+int _channel(double value) => (value * 255.0).round().clamp(0, 255);
+
 int _colorDistance(Color a, Color b) {
-  final dr = a.red - b.red;
-  final dg = a.green - b.green;
-  final db = a.blue - b.blue;
+  final dr = _channel(a.r) - _channel(b.r);
+  final dg = _channel(a.g) - _channel(b.g);
+  final db = _channel(a.b) - _channel(b.b);
   return dr * dr + dg * dg + db * db;
 }
 

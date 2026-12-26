@@ -19,7 +19,8 @@ abstract class SerialPort {
 }
 
 class LinuxSerialAdapter implements SerialPort {
-  LinuxSerialAdapter([LinuxSerialPort? port]) : _port = port ?? LinuxSerialPort();
+  LinuxSerialAdapter([LinuxSerialPort? port])
+      : _port = port ?? LinuxSerialPort();
 
   final LinuxSerialPort _port;
 
@@ -36,7 +37,8 @@ class LinuxSerialAdapter implements SerialPort {
   void write(List<int> data) => _port.write(data);
 
   @override
-  Uint8List readAvailable([int capacity = 512]) => _port.readAvailable(capacity);
+  Uint8List readAvailable([int capacity = 512]) =>
+      _port.readAvailable(capacity);
 
   @override
   void drain() => _port.drain();
@@ -61,7 +63,8 @@ class WindowsSerialAdapter implements SerialPort {
   void write(List<int> data) => _port.write(data);
 
   @override
-  Uint8List readAvailable([int capacity = 512]) => _port.readAvailable(capacity);
+  Uint8List readAvailable([int capacity = 512]) =>
+      _port.readAvailable(capacity);
 
   @override
   void drain() => _port.drain();

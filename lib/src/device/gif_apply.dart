@@ -19,6 +19,10 @@ const _acfCompressPasses = <({int maxBytes, int maxFrames})>[
 abstract class GifApply {
   Future<List<int>> load();
 
+  Future<int> firmwareVersion();
+
+  Future<int> bumpFirmwareVersion();
+
   Future<bool> matchesDevice({
     required String port,
     required List<int> data,
@@ -53,6 +57,12 @@ class ProjectGifApply implements GifApply {
 
   @override
   Future<List<int>> load() => acfStore.load();
+
+  @override
+  Future<int> firmwareVersion() => acfStore.firmwareVersion();
+
+  @override
+  Future<int> bumpFirmwareVersion() => acfStore.bumpFirmwareVersion();
 
   @override
   Future<bool> matchesDevice({
@@ -100,6 +110,7 @@ class ProjectGifApply implements GifApply {
         onProgress?.call(40);
         final data = await acfStore.load();
         await acfStore.save(data);
+        await acfStore.saveFirmwareVersion(await acfStore.firmwareVersion());
         return data;
       }
     }

@@ -733,6 +733,23 @@ def ensure_runtime_tags(data: dict) -> None:
     ensure_number_tag(data["tagList"], template, name="Wifi_Quality", register=1084)
     ensure_number_tag(data["tagList"], template, name="BT_Status", register=1086)
     ensure_number_tag(data["tagList"], template, name="Wifi_Status", register=1087)
+    ensure_number_tag(
+        data["tagList"],
+        template,
+        name="Firmware_Version",
+        register=1157,
+        init=firmware_version(),
+        store=True,
+    )
+
+
+def firmware_version() -> int:
+    path = Path(__file__).resolve().parents[1] / "assets" / "acf" / "firmware.version"
+    if path.exists():
+        text = path.read_text(encoding="utf-8").strip()
+        if text.isdigit():
+            return max(1, int(text))
+    return 1
 
 
 def main() -> None:
