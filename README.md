@@ -28,3 +28,9 @@ Para baixar as dependências neste Fedora:
 ```bash
 bash tool/pub_get.sh
 ```
+
+O build Linux também precisa dos arquivos de desenvolvimento do AppIndicator:
+
+```bash
+sudo dnf install libayatana-appindicator-gtk3-devel
+```

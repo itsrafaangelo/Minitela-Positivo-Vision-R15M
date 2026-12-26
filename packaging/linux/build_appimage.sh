@@ -28,6 +28,45 @@ cp "$ICON" "$APPDIR/usr/share/icons/hicolor/256x256/apps/minitela.png"
 cp "$ICON" "$APPDIR/minitela.png"
 cp "$ROOT/.env.example" "$APPDIR/usr/bin/.env.example"
 
+# O plugin da bandeja liga em libayatana-appindicator3 ou libappindicator3.
+# Sem essas bibliotecas o AppImage nem abre, mesmo sem usar a bandeja.
+bundle_indicator_libs() {
+  local plugin="$BUNDLE/lib/libtray_manager_plugin.so"
+  local dest="$APPDIR/usr/bin/lib"
+  local queue=()
+  local seen=" "
+  local lib base dep
+
+  if [[ ! -f "$plugin" ]]; then
+    return
+  fi
+
+  mkdir -p "$dest"
+  queue+=("$plugin")
+  while ((${#queue[@]})); do
+    lib="${queue[0]}"
+    queue=("${queue[@]:1}")
+    while read -r dep; do
+      [[ -f "$dep" ]] || continue
+      base="$(basename "$dep")"
+      case "$base" in
+        libayatana-*|libappindicator*|libindicator*|libdbusmenu-*|libdbus-glib-*|libido-*)
+          ;;
+        *)
+          continue
+          ;;
+      esac
+      if [[ "$seen" == *" $base "* ]]; then
+        continue
+      fi
+      seen+="$base "
+      cp -L "$dep" "$dest/$base"
+      queue+=("$dest/$base")
+    done < <(ldd "$lib" | awk '/=> \// {print $3}')
+  done
+}
+bundle_indicator_libs
+
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/usr/bin/env bash
 HERE="$(dirname "$(readlink -f "$0")")"

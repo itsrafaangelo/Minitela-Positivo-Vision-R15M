@@ -72,7 +72,7 @@ jobs:
       - name: Dependências Linux
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev python3-pil zsync
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev python3-pil zsync libayatana-appindicator3-dev
       - name: Versionar o app e conferir segredos
         run: |
           python3 tool/check_secrets.py
