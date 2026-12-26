@@ -15,6 +15,25 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+// No Flutter 3.50 com Wayland, esconder e mostrar a janela no mesmo tamanho
+// deixa a subsurface sem pai. O conteúdo só volta depois de um resize.
+// Enfileirar o resize das folhas no map-event recria essa superfície.
+static void queue_resize_leaves(GtkWidget* widget, gpointer user_data) {
+  (void)user_data;
+  if (GTK_IS_CONTAINER(widget)) {
+    gtk_container_forall(GTK_CONTAINER(widget), queue_resize_leaves, nullptr);
+    return;
+  }
+  gtk_widget_queue_resize(widget);
+}
+
+static gboolean window_map_cb(GtkWidget* window, GdkEvent* event, FlView* view) {
+  (void)window;
+  (void)event;
+  queue_resize_leaves(GTK_WIDGET(view), nullptr);
+  return FALSE;
+}
+
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
   GtkWindow* window =
@@ -49,6 +68,7 @@ static void my_application_activate(GApplication* application) {
   FlView* view = fl_view_new(project);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+  g_signal_connect(window, "map-event", G_CALLBACK(window_map_cb), view);
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
   minitela_tray_register(view);
