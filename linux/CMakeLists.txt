@@ -36,19 +36,44 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk+-3.0)
+pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0)
+
+set(MINITELA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")
+set(AYATANA_GLIB_ROOT "${MINITELA_ROOT}/build/ayatana-glib")
+execute_process(
+  COMMAND bash "${MINITELA_ROOT}/tool/build_ayatana_glib.sh"
+  RESULT_VARIABLE AYATANA_GLIB_BUILD
+)
+if(NOT AYATANA_GLIB_BUILD EQUAL 0)
+  message(FATAL_ERROR "Não foi possível compilar a libayatana-appindicator-glib.")
+endif()
+execute_process(
+  COMMAND python3 "${MINITELA_ROOT}/tool/stub_linux_tray_manager.py"
+)
 
 add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 
 add_executable(${BINARY_NAME}
   "main.cc"
   "my_application.cc"
+  "minitela_tray.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
 
 apply_standard_settings(${BINARY_NAME})
 
+target_include_directories(${BINARY_NAME} PRIVATE
+  "${AYATANA_GLIB_ROOT}/include/libayatana-appindicator-glib"
+)
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
+target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GIO)
+target_link_directories(${BINARY_NAME} PRIVATE "${AYATANA_GLIB_ROOT}/lib")
+target_link_libraries(${BINARY_NAME} PRIVATE ayatana-appindicator-glib)
+set_target_properties(${BINARY_NAME} PROPERTIES
+  BUILD_RPATH "${AYATANA_GLIB_ROOT}/lib"
+  INSTALL_RPATH "$ORIGIN/lib"
+)
 
 add_dependencies(${BINARY_NAME} flutter_assemble)
 
@@ -59,8 +84,13 @@ set_target_properties(${BINARY_NAME}
 
 include(flutter/generated_plugins.cmake)
 
+add_custom_target(minitela_linux_tray_stubs
+  COMMAND python3 "${MINITELA_ROOT}/tool/stub_linux_tray_manager.py"
+  DEPENDS flutter_assemble
+)
+add_dependencies(${BINARY_NAME} minitela_linux_tray_stubs)
 if(TARGET tray_manager_plugin)
-  target_compile_options(tray_manager_plugin PRIVATE -Wno-error=deprecated-declarations)
+  add_dependencies(tray_manager_plugin minitela_linux_tray_stubs)
 endif()
 
 set(BUILD_BUNDLE_DIR "${PROJECT_BINARY_DIR}/bundle")
@@ -82,6 +112,12 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
   COMPONENT Runtime)
 
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
+install(FILES
+  "${AYATANA_GLIB_ROOT}/lib/libayatana-appindicator-glib.so.2.0.3"
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  RENAME "libayatana-appindicator-glib.so.2"
   COMPONENT Runtime)
 
 foreach(bundled_library ${PLUGIN_BUNDLED_LIBRARIES})

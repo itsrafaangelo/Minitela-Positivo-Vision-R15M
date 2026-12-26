@@ -33,8 +33,8 @@ Para baixar as dependências neste Fedora:
 bash tool/pub_get.sh
 ```
 
-O build Linux também precisa dos arquivos de desenvolvimento do AppIndicator:
+O build Linux compila a `libayatana-appindicator-glib` junto com o app. Precisa do GLib de desenvolvimento:
 
 ```bash
-sudo dnf install libayatana-appindicator-gtk3-devel
+sudo dnf install glib2-devel
 ```

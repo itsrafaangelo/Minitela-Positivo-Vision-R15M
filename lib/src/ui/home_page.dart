@@ -16,6 +16,7 @@ import '../state/minitela_controller.dart';
 import '../state/minitela_view.dart';
 import '../theme/adwaita_theme.dart';
 import '../theme/gnome_appearance.dart';
+import '../tray/minitela_tray.dart';
 import 'preview/page_preview.dart';
 import 'settings_dialog.dart';
 import 'weather_card.dart';
@@ -84,6 +85,14 @@ class HomePage extends HookConsumerWidget {
       unawaitedWindowBackground(appearance);
       return null;
     }, [appearance]);
+
+    useEffect(() {
+      final tray = MinitelaTray(onShowPage: controller.showPage);
+      tray.start();
+      return () {
+        tray.dispose();
+      };
+    }, const []);
 
     useEffect(() {
       if (note.text != view.noteText && view.noteText.isNotEmpty) {
