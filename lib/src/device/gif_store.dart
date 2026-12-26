@@ -101,7 +101,7 @@ class GifStore {
       final factory =
           File('${root.path}/ahmi/factory/file/${gifFactoryNames[i]}');
       if (await factory.exists()) {
-        await convert(factory.path, dest.path);
+        await factory.copy(dest.path);
         await _setEmpty(i, false);
       } else {
         await clear(i);

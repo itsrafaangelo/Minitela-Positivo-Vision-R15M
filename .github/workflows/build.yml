@@ -10,6 +10,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -23,22 +25,20 @@ jobs:
         shell: pwsh
         run: |
           $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')
+          Remove-Item Env:MINITELA_GIF_DIR -ErrorAction SilentlyContinue
           python tool/prepare_app_assets.py
       - name: Conferir Texture.acf
         shell: pwsh
-        run: |
-          $acf = "assets/acf/Texture.acf"
-          if (-not (Test-Path $acf)) { throw "Texture.acf não foi compilado." }
-          $size = (Get-Item $acf).Length
-          if ($size -lt 100000) { throw "Texture.acf incompleto: $size bytes" }
-          if ($size -gt (6436 * 1024)) { throw "Texture.acf grande demais: $size bytes" }
+        run: python tool/check_acf.py --factory-gifs
       - uses: actions/upload-artifact@v4
         with:
           name: minitela-assets
           path: assets
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: minitela-acf
+          if-no-files-found: error
           path: |
             assets/acf/Texture.acf
             assets/acf/firmware.version
@@ -62,10 +62,7 @@ jobs:
       - name: Conferir Texture.acf antes do build
         run: |
           ls -la assets/acf
-          test -f assets/acf/Texture.acf
-          size=$(stat -c%s assets/acf/Texture.acf)
-          test "$size" -ge 100000
-          test "$size" -le $((6436 * 1024))
+          python3 tool/check_acf.py
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -80,6 +77,8 @@ jobs:
       - run: flutter pub get
       - run: flutter test
       - run: flutter build linux --release
+      - name: Conferir Texture.acf no app Linux
+        run: python3 tool/check_acf.py --bundled build/linux/x64/release/bundle/data/flutter_assets/assets/acf/Texture.acf
       - name: Gerar AppImage
         run: bash packaging/linux/build_appimage.sh
       - name: Conferir informações de atualização do AppImage
@@ -113,11 +112,7 @@ jobs:
         shell: pwsh
         run: |
           Get-ChildItem assets/acf
-          $acf = "assets/acf/Texture.acf"
-          if (-not (Test-Path $acf)) { throw "Texture.acf não foi compilado antes do app." }
-          $size = (Get-Item $acf).Length
-          if ($size -lt 100000) { throw "Texture.acf incompleto: $size bytes" }
-          if ($size -gt (6436 * 1024)) { throw "Texture.acf grande demais: $size bytes" }
+          python tool/check_acf.py
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -133,6 +128,10 @@ jobs:
       - run: flutter pub get
       - run: flutter test
       - run: flutter build windows --release
+      - name: Conferir Texture.acf no app Windows
+        run: python tool/check_acf.py --bundled build/windows/x64/runner/Release/data/flutter_assets/assets/acf/Texture.acf
+      - name: Preparar ferramentas do ACF e dos GIFs
+        run: python tool/stage_runtime.py build/windows/runtime
       - name: Gerar instalador
         run: |
           choco install innosetup -y
@@ -189,6 +188,9 @@ jobs:
           test -f dist/Minitela-x86_64.AppImage.zsync
           test -f dist/Minitela-Setup.exe
           test -f dist/Texture.acf
+          size=$(stat -c%s dist/Texture.acf)
+          test "$size" -ge 100000
+          test "$size" -le $((6436 * 1024))
           gh release create "$tag" \
             dist/Minitela-x86_64.AppImage \
             dist/Minitela-x86_64.AppImage.zsync \

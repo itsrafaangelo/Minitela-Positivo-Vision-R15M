@@ -11,7 +11,11 @@ A cada push, a action em `.github/workflows/build.yml` rasteriza os SVGs, compil
 
 Quando o build da `main` termina, a action publica uma release no GitHub com esses arquivos. O texto da release lista os commits que entraram nela.
 
-O `Texture.acf` fica em `assets/acf/` só na máquina local e não entra no git. No computador, o app copia esse arquivo para `~/.local/share/minitela/flash/` (ou `%APPDATA%\minitela\flash` no Windows). A minitela guarda a versão desse firmware no registrador 1157. O app pergunta essa versão ao conectar e só regrava quando ela for diferente da versão local. Quando os GIFs recompilam o ACF, a versão local sobe e a nova fica gravada na tela.
+O `Texture.acf` fica em `assets/acf/` só na máquina local e não entra no git. No computador, o app copia esse arquivo para `~/.local/share/minitela/flash/` (ou `%APPDATA%\minitela\flash` no Windows). O AppImage e o instalador levam o conversor de GIF e o compilador do ACF. Como o pacote é somente leitura, o app copia essas ferramentas para `~/.local/share/minitela/runtime/` (ou `%APPDATA%\minitela\runtime`) e grava os GIFs ali.
+
+O `Texture.acf` de fábrica não guarda os GIFs em bytes soltos: o compilador transforma cada quadro em textura. Os GIFs originais estão em `ahmi/factory/file.zip`. A build das telas usa esses GIFs de fábrica. Os slots do app começam com os mesmos arquivos, e a troca fica a cargo do usuário.
+
+O AppImage inclui um Python próprio com Pillow. No Linux, compilar o ACF também precisa do Wine ou do Proton. Se nenhum dos dois estiver instalado, a primeira abertura oferece instalar o Wine. No Windows, o instalador usa o Python do sistema com Pillow. A minitela guarda a versão desse firmware no registrador 1157. O app pergunta essa versão ao conectar e só regrava quando ela for diferente da versão local. Quando os GIFs recompilam o ACF, a versão local sobe e a nova fica gravada na tela.
 
 A versão do app em `pubspec.yaml` sai dos commits: `python3 tool/sync_version.py`. `feat` sobe o número menor, os demais commits sobem a correção. Se a release mais recente do GitHub for maior que a versão instalada, a configuração mostra a opção de atualizar.
 

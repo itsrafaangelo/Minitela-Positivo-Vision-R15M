@@ -22,12 +22,14 @@ def wine_command() -> list[str]:
     wine = shutil.which("wine") or shutil.which("wine64")
     if wine:
         return [wine]
-    proton = Path.home() / ".local/share/Steam/steamapps/common/Proton - Experimental/files/bin/wine"
-    if proton.exists():
-        return [str(proton)]
+    steam = Path.home() / ".local/share/Steam/steamapps/common"
+    if steam.exists():
+        protons = sorted(steam.glob("Proton*/files/bin/wine"), reverse=True)
+        if protons:
+            return [str(protons[0])]
     raise SystemExit(
         "O compilador AHMI é um executável Windows. "
-        "Instale o Wine ou rode este script no Windows."
+        "Instale o Wine ou o Proton, ou rode este script no Windows."
     )
 
 

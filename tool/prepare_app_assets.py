@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-import shutil
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -16,10 +16,7 @@ def run(script: Path) -> None:
     subprocess.run([sys.executable, str(script)], check=True, cwd=script.parent)
 
 
-def ensure_firmware_version() -> None:
-    VERSION_FILE.parent.mkdir(parents=True, exist_ok=True)
-    if VERSION_FILE.exists() and VERSION_FILE.read_text(encoding="utf-8").strip().isdigit():
-        return
+def commit_count() -> str:
     count = subprocess.run(
         ["git", "rev-list", "--count", "HEAD"],
         cwd=ROOT,
@@ -30,12 +27,40 @@ def ensure_firmware_version() -> None:
     version = count.stdout.strip() if count.returncode == 0 else "1"
     if not version.isdigit() or int(version) < 1:
         version = "1"
-    VERSION_FILE.write_text(f"{version}\n", encoding="utf-8")
+    return version
+
+
+def ensure_firmware_version() -> None:
+    VERSION_FILE.parent.mkdir(parents=True, exist_ok=True)
+    if (
+        os.environ.get("GITHUB_ACTIONS") != "true"
+        and VERSION_FILE.exists()
+        and VERSION_FILE.read_text(encoding="utf-8").strip().isdigit()
+    ):
+        return
+    VERSION_FILE.write_text(f"{commit_count()}\n", encoding="utf-8")
+
+
+def icons_ready() -> bool:
+    png = ROOT / "assets" / "icons" / "png" / "sistema" / "cpu.png"
+    return png.exists() and png.stat().st_size > 0
+
+
+def clear_compiled_acf() -> None:
+    for path in (
+        ROOT / "assets" / "acf" / "Texture.acf",
+        ROOT / "ahmi" / "Texture.acf",
+        ROOT / "ahmi" / "file.zip",
+    ):
+        if path.exists():
+            path.unlink()
 
 
 def main() -> None:
     ensure_firmware_version()
-    run(ROOT / "assets" / "icons" / "converter.py")
+    clear_compiled_acf()
+    if not icons_ready():
+        run(ROOT / "assets" / "icons" / "converter.py")
     run(ROOT / "ahmi" / "build_project.py")
     run(ROOT / "ahmi" / "compile_acf.py")
     png_src = ROOT / "assets" / "icons" / "png"

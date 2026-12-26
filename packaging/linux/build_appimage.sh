@@ -27,6 +27,23 @@ cp "$ROOT/packaging/linux/minitela.desktop" "$APPDIR/minitela.desktop"
 cp "$ICON" "$APPDIR/usr/share/icons/hicolor/256x256/apps/minitela.png"
 cp "$ICON" "$APPDIR/minitela.png"
 cp "$ROOT/.env.example" "$APPDIR/usr/bin/.env.example"
+bash "$ROOT/tool/bundle_python.sh" "$ROOT/dist/python-runtime"
+python3 "$ROOT/tool/stage_runtime.py" "$APPDIR/usr/share/minitela"
+test -x "$APPDIR/usr/share/minitela/python/bin/python3"
+"$APPDIR/usr/share/minitela/python/bin/python3" -c 'from PIL import Image'
+python3 - <<'PY'
+import zipfile
+from pathlib import Path
+root = Path("dist/Minitela.AppDir/usr/share/minitela")
+with zipfile.ZipFile(root / "ahmi/factory/file.zip") as archive:
+    original = archive.read("1i1h1e37393671471.gif")
+slot = (root / "assets/gifs/slot-1.gif").read_bytes()
+if slot != original:
+    raise SystemExit("Os GIFs empacotados não são os originais de fábrica.")
+acf = root / "assets/acf/Texture.acf"
+if not acf.is_file() or acf.stat().st_size < 100_000:
+    raise SystemExit("O AppImage ficou sem o Texture.acf compilado.")
+PY
 
 # O plugin da bandeja liga em libayatana-appindicator3 ou libappindicator3.
 # Sem essas bibliotecas o AppImage nem abre, mesmo sem usar a bandeja.

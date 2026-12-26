@@ -8,6 +8,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../config/autostart.dart';
 import '../config/settings_store.dart';
+import '../runtime_deps.dart';
 import '../update/app_update.dart';
 import '../protocol/registers.dart';
 import '../serial/serial_ports.dart';
@@ -75,6 +76,9 @@ class HomePage extends HookConsumerWidget {
     final autostartPromptError = useState<String?>(null);
     final availableUpdate = useState<AppRelease?>(null);
     final updateClient = ref.read(appUpdateClientProvider);
+    final winePrompt = useState(false);
+    final winePromptError = useState<String?>(null);
+    final wineInstalling = useState(false);
 
     useEffect(() {
       unawaitedWindowBackground(appearance);
@@ -101,6 +105,11 @@ class HomePage extends HookConsumerWidget {
       updateClient.availableUpdate().then((release) {
         availableUpdate.value = release;
       });
+      if (!Platform.environment.containsKey('FLUTTER_TEST') &&
+          Platform.isLinux &&
+          !const RuntimeDeps().wineReady) {
+        winePrompt.value = true;
+      }
       return null;
     }, const []);
 
@@ -202,6 +211,24 @@ class HomePage extends HookConsumerWidget {
               error: autostartPromptError.value,
               onEnable: () => finishAutostartPrompt(enable: true),
               onSkip: () => finishAutostartPrompt(enable: false),
+            ),
+          if (winePrompt.value && !autostartPrompt.value && !apiPrompt.value)
+            _WinePromptModal(
+              error: winePromptError.value,
+              installing: wineInstalling.value,
+              onInstall: () async {
+                winePromptError.value = null;
+                wineInstalling.value = true;
+                try {
+                  await const RuntimeDeps().installWine();
+                  winePrompt.value = false;
+                } catch (caught) {
+                  winePromptError.value = caught.toString();
+                } finally {
+                  wineInstalling.value = false;
+                }
+              },
+              onSkip: () => winePrompt.value = false,
             ),
           if (apiPrompt.value)
             _ApiPromptModal(
@@ -1123,6 +1150,98 @@ class _PageBody extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _WinePromptModal extends StatelessWidget {
+  const _WinePromptModal({
+    required this.onInstall,
+    required this.onSkip,
+    required this.installing,
+    this.error,
+  });
+
+  final VoidCallback onInstall;
+  final VoidCallback onSkip;
+  final bool installing;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Stack(
+      children: [
+        const ModalBarrier(
+          key: Key('wine-prompt-barrier'),
+          dismissible: false,
+          color: Color(0x99000000),
+        ),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Material(
+              key: const Key('wine-prompt-modal'),
+              color: colors.surface,
+              elevation: 8,
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 22, 24, 22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Wine ou Proton',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Para atualizar os GIFs, a Minitela precisa do Wine ou do Proton. '
+                      'O Python com Pillow já vai no AppImage. A instalação do Wine pede a senha do sistema.',
+                      style: TextStyle(
+                        color: colors.onSurfaceVariant,
+                        fontSize: 13,
+                        height: 1.35,
+                      ),
+                    ),
+                    if (error != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        error!,
+                        style: TextStyle(color: colors.error, fontSize: 12),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.end,
+                      children: [
+                        TextButton(
+                          key: const Key('wine-prompt-skip'),
+                          onPressed: installing ? null : onSkip,
+                          child: const Text('Agora não'),
+                        ),
+                        FilledButton(
+                          key: const Key('wine-prompt-install'),
+                          onPressed: installing ? null : onInstall,
+                          child: Text(
+                              installing ? 'Instalando…' : 'Instalar Wine'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -695,9 +695,13 @@ def align_header(page: dict, title_name: str) -> None:
 
 
 def apply_gif_slots(project: Path) -> None:
-    """Copia os GIFs escolhidos no app para os nomes de fábrica do projeto."""
+    """Copia os GIFs do usuário. Sem essa pasta, o projeto fica com os GIFs de fábrica."""
+    gif_dir = os.environ.get("MINITELA_GIF_DIR")
+    if not gif_dir:
+        return
+    root = Path(gif_dir)
     for slot_name, factory_name in GIF_SLOTS:
-        source = GIF_DIR / slot_name
+        source = root / slot_name
         if source.exists():
             shutil.copy2(source, project / factory_name)
 

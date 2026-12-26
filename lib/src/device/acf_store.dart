@@ -9,16 +9,7 @@ Directory defaultFlashDir() {
   if (Platform.environment.containsKey('FLUTTER_TEST')) {
     return Directory('${Directory.systemTemp.path}/minitela-flash');
   }
-  if (Platform.isWindows) {
-    final appData = Platform.environment['APPDATA'];
-    if (appData != null && appData.isNotEmpty) {
-      return Directory('$appData\\minitela\\flash');
-    }
-  }
-  final xdg = Platform.environment['XDG_DATA_HOME'];
-  final home = Platform.environment['HOME'] ?? Directory.current.path;
-  final base = (xdg != null && xdg.isNotEmpty) ? xdg : '$home/.local/share';
-  return Directory('$base/minitela/flash');
+  return Directory('${defaultDataDir().path}/flash');
 }
 
 class AcfStore {
@@ -86,7 +77,7 @@ class AcfStore {
     await flashDir.create(recursive: true);
     await versionFile.writeAsString('$version\n', flush: true);
     final assets = assetVersionFile.parent;
-    if (await assets.exists()) {
+    if (await assets.exists() && isWritableDirectory(assets)) {
       await assetVersionFile.writeAsString('$version\n', flush: true);
     }
   }

@@ -36,6 +36,7 @@ Name: "desktopicon"; Description: "Criar um ícone na área de trabalho"; GroupD
 
 [Files]
 Source: "..\..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\build\windows\runtime\*"; DestDir: "{app}\share\minitela"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\.env.example"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

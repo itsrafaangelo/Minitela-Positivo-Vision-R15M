@@ -95,6 +95,10 @@ class ProjectGifApply implements GifApply {
       final compiled = await runPython(
         [prepare.path],
         workingDirectory: root.path,
+        environment: {
+          ...Platform.environment,
+          'MINITELA_GIF_DIR': store.gifDir.path,
+        },
       );
       if (compiled.exitCode != 0) {
         throw AppException(
